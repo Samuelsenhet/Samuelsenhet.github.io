@@ -43,10 +43,10 @@ assert.deepEqual(
   real.map((s) => [s.id, s.books.map((b) => b.slug)]),
   [
     ['live', ['maak', 'prata-oppet']],
-    ['progress', ['bibelrosten', 'crava', 'heytid', 'hand']],
+    ['progress', ['hittegods', 'bibelrosten', 'crava', 'heytid', 'hand']],
   ],
 );
-assert.deepEqual(real.flatMap((s) => s.books.map((b) => b.index)), [0, 1, 2, 3, 4, 5]);
+assert.deepEqual(real.flatMap((s) => s.books.map((b) => b.index)), [0, 1, 2, 3, 4, 5, 6]);
 
 // A project without a book, or a book without a project, stops the build.
 assert.throws(() => buildShelves([fixture('a', 'shipped')], {}), /No book for: a/);
@@ -59,7 +59,7 @@ assert.deepEqual(visibleShelves(allLive).map((s) => s.id), ['live']);
 // Review focus 2: a hash that is not a book opens nothing and never throws.
 const books = real.flatMap((s) => s.books);
 assert.equal(bookIndexForHash('#maak', books), 0);
-assert.equal(bookIndexForHash('#hand', books), 5);
+assert.equal(bookIndexForHash('#hand', books), 6);
 assert.equal(bookIndexForHash('', books), -1);
 assert.equal(bookIndexForHash('#', books), -1);
 assert.equal(bookIndexForHash('#nope', books), -1);
@@ -150,7 +150,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 // Filtering: the search box and the kind buttons above the shelves.
 const slugs = (shelves: ReturnType<typeof buildShelves>) => shelves.flatMap((sh) => sh.books.map((b) => b.slug));
-assert.deepEqual(slugs(filterShelves(real, '', 'all')), ['maak', 'prata-oppet', 'bibelrosten', 'crava', 'heytid', 'hand']);
+assert.deepEqual(slugs(filterShelves(real, '', 'all')), ['maak', 'prata-oppet', 'hittegods', 'bibelrosten', 'crava', 'heytid', 'hand']);
 // Every book is some kind of thing, and every button finds at least one.
 for (const b of books) assert.ok(b.look.kinds.length > 0, `${b.name} has no kind`);
 for (const k of KINDS) assert.ok(slugs(filterShelves(real, '', k)).length > 0, `the ${k} button finds nothing`);
@@ -162,13 +162,13 @@ assert.deepEqual(slugs(filterShelves(real, 'maak', 'all')), ['maak']);
 assert.deepEqual(slugs(filterShelves(real, 'OPPET', 'all')), ['prata-oppet']);
 assert.deepEqual(slugs(filterShelves(real, 'scripture', 'all')), ['bibelrosten']);
 assert.deepEqual(slugs(filterShelves(real, 'supabase ireland', 'all')), ['heytid']);
-assert.deepEqual(slugs(filterShelves(real, '  ', 'all')).length, 6);
+assert.deepEqual(slugs(filterShelves(real, '  ', 'all')).length, 7);
 // Search and button together narrow further; nothing matching leaves empty shelves.
 assert.deepEqual(slugs(filterShelves(real, 'insurance', 'ai')), ['hand']);
 assert.deepEqual(slugs(filterShelves(real, 'insurance', 'web')), []);
 assert.deepEqual(visibleShelves(filterShelves(real, 'zzzz', 'all')), []);
 // Filtering keeps each book's place in reading order.
-assert.deepEqual(filterShelves(real, '', 'ai').flatMap((sh) => sh.books.map((b) => b.index)), [0, 2, 5]);
+assert.deepEqual(filterShelves(real, '', 'ai').flatMap((sh) => sh.books.map((b) => b.index)), [0, 3, 6]);
 
 // Reduced motion keeps the hover lift: the site's global rule makes it
 // instant, so the book still comes forward without animating. Nothing may

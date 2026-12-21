@@ -1,0 +1,477 @@
+'use client';
+
+import { useLayoutEffect, useRef } from 'react';
+import {
+  bookAt,
+  clamp01,
+  ease,
+  MOTION,
+  nightCounts,
+  partAt,
+  parts,
+  partStart,
+  SECTIONS,
+  sectionStart,
+  totalLength,
+  wordFill,
+  type Night,
+} from '@/lib/flow';
+import s from './flow.module.css';
+
+/** A run of words, or one thing that fills like a word: an italic, an app icon, a link. */
+export type Token =
+  | string
+  | { em: string }
+  | { icon: string; alt: string }
+  | { letter: string; alt: string }
+  | { link: string; href: string; pill?: boolean; em?: boolean };
+
+export type FlowBook = {
+  slug: string;
+  name: string;
+  statusLabel: string;
+  summary: string;
+  color: string;
+  link: { label: string; href: string } | null;
+};
+
+type Props = {
+  handle: string;
+  statement: string;
+  about: Token[];
+  hi: Token[];
+  more: { label: string; href: string }[];
+  enhet: { url: string; live: boolean; still: string };
+  nights: Night[];
+  books: FlowBook[];
+};
+
+function Fill({ tokens, id }: { tokens: Token[]; id: string }) {
+  const out: React.ReactNode[] = [];
+  tokens.forEach((t, k) => {
+    if (typeof t === 'string') {
+      t.split(/(\s+)/).forEach((w, j) => {
+        if (!w) return;
+        out.push(/^\s+$/.test(w) ? w : <span key={`${k}-${j}`} className={s.w}>{w}</span>);
+      });
+      return;
+    }
+    let inner: React.ReactNode;
+    if ('em' in t && !('link' in t)) inner = <i>{t.em}</i>;
+    else if ('icon' in t)
+      // A static export with images.unoptimized: next/image would add nothing here.
+      // eslint-disable-next-line @next/next/no-img-element
+      inner = <img className={s.ico} src={t.icon} alt={t.alt} width={128} height={128} />;
+    else if ('letter' in t)
+      inner = (
+        <span className={s.letter} role="img" aria-label={t.alt}>
+          <small>{t.letter}</small>
+        </span>
+      );
+    else
+      inner = (
+        <a href={t.href} className={t.pill ? s.pill : undefined}>
+          {t.em ? <i>{t.link}</i> : t.link}
+        </a>
+      );
+    out.push(
+      <span key={k} className={s.w}>
+        {inner}
+      </span>,
+    );
+  });
+  return (
+    <p className={s.fill} id={id}>
+      {out}
+    </p>
+  );
+}
+
+/**
+ * The home page as one scene that turns into the next part as you scroll
+ * (docs/superpowers/specs/2026-12-21-home-flow-design.md). The form is
+ * borrowed from playwithvivian.com/portfolio; nothing else is.
+ *
+ * Without JavaScript the parts are plain sections, one after the other. With
+ * it, `html.flow-js` (set before paint by the layout's script on '/', and here
+ * on a client-side visit) pins a stage to the screen and one animation frame
+ * loop sets what each layer shows from the scroll position.
+ */
+export function Flow({ handle, statement, about, hi, more, enhet, nights, books }: Props) {
+  const root = useRef<HTMLDivElement>(null);
+  const counts = nightCounts(nights);
+  const ps = parts(books.length);
+
+  // A layout effect, so a client-side visit pins the stage before it paints.
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const html = document.documentElement;
+    html.classList.add('flow-js');
+    (window as { __flow?: boolean }).__flow = true;
+    const q = <T extends HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
+    const stage = q('[data-stage]');
+    const spacer = q('[data-spacer]');
+    const laptop = q('[data-laptop]');
+    const screen = q('[data-screen]');
+    const heroText = q('[data-hero-text]');
+    const hand = q('[data-hand]');
+    const where = q('[data-where]');
+    const count = q('[data-count]');
+    const cells = [...el.querySelectorAll<HTMLElement>('[data-cell]')];
+    const spines = [...el.querySelectorAll<HTMLElement>('[data-spine]')];
+    const cardsEls = [...el.querySelectorAll<HTMLElement>('[data-card]')];
+    const layers = Object.fromEntries(
+      ['hero', 'about', 'night', 'books', 'hi'].map((k) => [k, q(`[data-layer="${k}"]`)]),
+    ) as Record<string, HTMLElement>;
+    const words = (id: string) => [...el.querySelectorAll<HTMLElement>(`#${id} .${s.w}`)];
+    const aboutWords = words('flow-about');
+    const hiWords = words('flow-hi');
+    const iframe = el.querySelector<HTMLIFrameElement>('iframe');
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let screenBox = { cx: 0, cy: 0, w: 1, h: 1, ox: 0, oy: 0 };
+
+    // One screen's height, the unit of every part. A phone's toolbar changes
+    // innerHeight as it hides and shows; only a change of width re-reads it,
+    // so the story does not jump mid-scroll.
+    let vh = window.innerHeight;
+    let width = window.innerWidth;
+    const measure = () => {
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        vh = window.innerHeight;
+      }
+      spacer.style.height = `${(totalLength(ps) + 1) * vh}px`;
+      const prev = laptop.style.transform;
+      laptop.style.transform = 'none';
+      const r = screen.getBoundingClientRect();
+      const l = laptop.getBoundingClientRect();
+      screenBox = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height, ox: r.left + r.width / 2 - l.left, oy: r.top + r.height / 2 - l.top };
+      laptop.style.transform = prev;
+      if (iframe) {
+        const k = r.width / 1280;
+        iframe.style.transform = `scale(${k})`;
+        iframe.style.height = `${r.height / k}px`;
+      }
+    };
+
+    const fill = (ws: HTMLElement[], t: number) => {
+      ws.forEach((w, i) => {
+        const x = reduced.matches ? (t > 0 ? 1 : 0) : wordFill(i, ws.length, t);
+        w.style.opacity = String(0.16 + 0.84 * x);
+      });
+    };
+
+    // The computer leans toward the pointer, or the phone's tilt, on a spring.
+    let tx = 0, ty = 0, rx = 0, ry = 0, vx = 0, vy = 0;
+    const onPointer = (e: PointerEvent) => {
+      tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      ty = (e.clientY / window.innerHeight - 0.5) * 2;
+    };
+    const onLeave = () => {
+      tx = ty = 0;
+    };
+    const onTilt = (e: DeviceOrientationEvent) => {
+      if (e.gamma == null || e.beta == null) return;
+      tx = Math.max(-1, Math.min(1, e.gamma / 30));
+      ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+    };
+
+    let openBook = -2;
+    let raf = 0;
+    // ponytail: the loop runs every frame while the page is open, for the spring; pause it when nothing moves if battery matters.
+    // The machine's count and cells at `t`, 0 to 1.
+    const drawNight = (t: number) => {
+      count.textContent = String(Math.round(cells.length * t));
+      cells.forEach((c, i) => {
+        const x = clamp01(t * cells.length * 1.2 - i);
+        c.style.transform = `translateY(${(1 - x) * 40}px)`;
+        c.style.opacity = String(x);
+      });
+    };
+
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      const a = partAt(ps, window.scrollY / vh);
+      const show: Record<string, number> = { hero: 0, about: 0, night: 0, books: 0, hi: 0 };
+      let dark = false;
+      let handOn = 0;
+      let zoom = 0;
+      const still = reduced.matches;
+
+      const m = still ? 0 : MOTION.TILT_MAX_DEG;
+      vx = (vx + (tx * m - ry) * MOTION.TILT_STIFFNESS) * MOTION.TILT_DAMPING;
+      vy = (vy + (-ty * m - rx) * MOTION.TILT_STIFFNESS) * MOTION.TILT_DAMPING;
+      ry += vx;
+      rx += vy;
+
+      hand.style.height = '1px';
+      hand.dataset.tone = 'light';
+      switch (a.id) {
+        case 'hero':
+          show.hero = 1;
+          break;
+        case 'zoom':
+          show.hero = 1;
+          zoom = still ? (a.t > 0.5 ? 1 : 0) : ease(a.t);
+          break;
+        case 'enhet':
+          show.hero = 1;
+          zoom = 1;
+          break;
+        case 'toAbout':
+          show.hero = 1 - a.t;
+          zoom = 1;
+          show.about = a.t;
+          fill(aboutWords, 0);
+          break;
+        case 'about':
+          show.about = 1;
+          fill(aboutWords, a.t);
+          break;
+        case 'toNight': {
+          // The words go and a line stays behind; it sinks and becomes the floor.
+          show.about = 1 - clamp01(a.t * 3);
+          fill(aboutWords, 1);
+          dark = a.t > 0.35;
+          hand.dataset.tone = dark ? 'night' : 'light';
+          handOn = 1;
+          hand.style.top = `${55 + 20 * ease(clamp01((a.t - 0.2) / 0.8))}vh`;
+          hand.style.width = `${60 + 24 * a.t}vw`;
+          show.night = clamp01((a.t - 0.7) / 0.3);
+          drawNight(still ? 1 : 0);
+          break;
+        }
+        case 'night': {
+          dark = true;
+          show.night = 1;
+          handOn = 1;
+          hand.dataset.tone = 'night';
+          hand.style.top = '75vh';
+          hand.style.width = '84vw';
+          drawNight(still ? 1 : clamp01(a.t / 0.6));
+          break;
+        }
+        case 'toBooks': {
+          // The floor narrows to one point of light, which rises and becomes the lamp.
+          dark = true;
+          show.night = 1 - clamp01(a.t * 2.5);
+          handOn = 1;
+          hand.dataset.tone = 'lamp';
+          const w = 84 * (1 - ease(clamp01(a.t / 0.6)));
+          hand.style.width = `${Math.max(w, 0.5)}vw`;
+          hand.style.height = w < 1 ? '6px' : '1px';
+          hand.style.top = `${75 - 75 * ease(clamp01((a.t - 0.55) / 0.45))}vh`;
+          show.books = clamp01((a.t - 0.75) / 0.25);
+          break;
+        }
+        case 'books':
+          dark = true;
+          show.books = 1;
+          break;
+        case 'lights':
+          show.books = 1 - a.t;
+          dark = a.t <= 0.5;
+          show.hi = clamp01((a.t - 0.5) * 2);
+          fill(hiWords, 0);
+          break;
+        case 'hi':
+          show.hi = 1;
+          fill(hiWords, a.t);
+          break;
+      }
+
+      if (a.id === 'books' || a.id === 'toBooks' || a.id === 'lights') {
+        const i = a.id === 'books' ? bookAt(a.t, books.length) : a.id === 'lights' ? books.length - 1 : 0;
+        if (i !== openBook) {
+          openBook = i;
+          spines.forEach((b, k) => (b.dataset.open = String(k === i)));
+          cardsEls.forEach((c, k) => (c.dataset.open = String(k === i)));
+        }
+      }
+
+      const { cx, cy, w, h, ox, oy } = screenBox;
+      const S = Math.max(window.innerWidth / w, vh / h) * 1.02;
+      const sc = 1 + (S - 1) * zoom;
+      laptop.style.transformOrigin = `${ox}px ${oy}px`;
+      laptop.style.transform = `translate(${(window.innerWidth / 2 - cx) * zoom}px, ${(vh / 2 - cy) * zoom}px) scale(${sc}) rotateX(${rx * (1 - zoom)}deg) rotateY(${ry * (1 - zoom)}deg)`;
+      heroText.style.opacity = String(1 - clamp01(zoom * 3));
+
+      stage.dataset.dark = String(dark);
+      hand.style.opacity = String(handOn);
+      for (const k in layers) {
+        layers[k].style.opacity = String(show[k]);
+        layers[k].dataset.on = String(show[k] > 0.5);
+      }
+      const n = SECTIONS.indexOf(a.section) + 1;
+      where.textContent = `${String(n).padStart(2, '0')} · ${a.section}`;
+    };
+
+    const jump = (d: number) => {
+      const a = partAt(ps, window.scrollY / vh);
+      const j = Math.max(0, Math.min(SECTIONS.length - 1, SECTIONS.indexOf(a.section) + d));
+      window.scrollTo({ top: sectionStart(ps, SECTIONS[j]) * vh + 2, behavior: reduced.matches ? 'auto' : 'smooth' });
+    };
+    // Tab can reach a link in a layer that is not showing; scroll the story to
+    // where that layer is fully shown, so focus is never on something unseen.
+    const books_ = ps.find((p) => p.id === 'books')!;
+    const onFocus = (e: FocusEvent) => {
+      const layer = (e.target as HTMLElement).closest<HTMLElement>('[data-layer]');
+      if (!layer) return;
+      const k = layer.dataset.layer;
+      const card = (e.target as HTMLElement).closest<HTMLElement>('[data-card]');
+      let u = 0;
+      if (k === 'about') u = partStart(ps, 'about') + 0.99 * ps.find((p) => p.id === 'about')!.len;
+      else if (k === 'night') u = partStart(ps, 'night') + 0.7 * ps.find((p) => p.id === 'night')!.len;
+      else if (k === 'books') u = partStart(ps, 'books') + ((cardsEls.indexOf(card!) + 0.5) / Math.max(1, books.length)) * books_.len;
+      else if (k === 'hi') u = partStart(ps, 'hi') + 0.99 * ps.find((p) => p.id === 'hi')!.len;
+      if (Math.abs(window.scrollY / vh - u) > 0.05 || layer.dataset.on !== 'true') window.scrollTo({ top: u * vh });
+    };
+    const prev = q<HTMLButtonElement>('[data-prev]');
+    const next = q<HTMLButtonElement>('[data-next]');
+    const onPrev = () => jump(-1);
+    const onNext = () => jump(1);
+    // On the shelf, the arrow keys take one book at a time.
+    const onKey = (e: KeyboardEvent) => {
+      const a = partAt(ps, window.scrollY / vh);
+      if (a.id !== 'books' || !books.length) return;
+      const step = (books_.len * vh) / books.length;
+      if (e.key === 'ArrowRight') window.scrollBy({ top: step });
+      else if (e.key === 'ArrowLeft') window.scrollBy({ top: -step });
+      else return;
+      e.preventDefault();
+    };
+
+    measure();
+    // The statement's font can change how it wraps, which moves the computer.
+    document.fonts?.ready.then(measure);
+    raf = requestAnimationFrame(frame);
+    stage.addEventListener('focusin', onFocus);
+    window.addEventListener('resize', measure);
+    window.addEventListener('pointermove', onPointer);
+    document.addEventListener('pointerleave', onLeave);
+    window.addEventListener('deviceorientation', onTilt);
+    window.addEventListener('keydown', onKey);
+    prev.addEventListener('click', onPrev);
+    next.addEventListener('click', onNext);
+    return () => {
+      cancelAnimationFrame(raf);
+      html.classList.remove('flow-js');
+      (window as { __flow?: boolean }).__flow = false;
+      stage.removeEventListener('focusin', onFocus);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('pointermove', onPointer);
+      document.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('deviceorientation', onTilt);
+      window.removeEventListener('keydown', onKey);
+      prev.removeEventListener('click', onPrev);
+      next.removeEventListener('click', onNext);
+    };
+    // ps is rebuilt from books.length each render; books.length is what changes it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [books.length]);
+
+  return (
+    <div ref={root} className={s.root}>
+      <div className={s.stage} data-stage data-dark="false">
+        {/* Shown from the start, so the page is not blank while the script loads. */}
+        <section className={`${s.layer} ${s.hero}`} data-layer="hero" aria-label="Home" data-on="true" style={{ opacity: 1 }}>
+          <div className={s.heroText} data-hero-text>
+            <div className={s.mono}>{handle}</div>
+            <h1 className={s.statement}>{statement}</h1>
+          </div>
+          <div className={s.laptop} data-laptop>
+            <div className={s.lid}>
+              <div className={s.screen} data-screen>
+                {enhet.live ? (
+                  <iframe src={enhet.url} title="Enhet Studio" loading="lazy" tabIndex={-1} inert />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={enhet.still} alt="Enhet Studio, the label I run: its home page" width={1280} height={800} />
+                )}
+              </div>
+            </div>
+            <div className={s.base} aria-hidden />
+          </div>
+        </section>
+
+        <section className={s.layer} data-layer="about" aria-label="About me">
+          <Fill tokens={about} id="flow-about" />
+        </section>
+
+        <section className={`${s.layer} ${s.night}`} data-layer="night" aria-label="The machine">
+          <div className={s.nightHead}>
+            <div className={s.mono}>enhet studio · the machine works at night</div>
+            <div className={s.count} data-count>
+              {counts.total}
+            </div>
+            <p className={s.facts}>
+              {counts.total
+                ? `Nights in the log. ${counts.failed} failed. ${counts.skipped} skipped. ${counts.merged} delivered something that got merged. Every one is in the log.`
+                : 'No nights in the log yet.'}
+            </p>
+          </div>
+          <div className={s.grid} aria-hidden>
+            {nights.map((n, i) => (
+              <b key={i} data-cell data-k={n || 'ok'} />
+            ))}
+          </div>
+        </section>
+
+        <section className={`${s.layer} ${s.books}`} data-layer="books" aria-label="Things I've built">
+          <div className={s.lamp} aria-hidden />
+          {books.length ? (
+            books.map((b, i) => (
+              <div key={b.slug} className={s.card} data-card data-open={String(i === 0)}>
+                <div className={s.mono}>
+                  {String(i + 1).padStart(2, '0')} / {String(books.length).padStart(2, '0')} · {b.statusLabel.toLowerCase()}
+                </div>
+                <h2>{b.name}</h2>
+                <p>{b.summary}</p>
+                <div className={s.links}>
+                  <a href={`/work/${b.slug}/`}>Read about it</a>
+                  {b.link && <a href={b.link.href}>{b.link.label} ↗</a>}
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className={s.card}>
+              <h2>Nothing on the shelf yet</h2>
+            </div>
+          )}
+          <div className={s.shelf} aria-hidden>
+            {books.map((b, i) => (
+              <b key={b.slug} data-spine data-open={String(i === 0)} style={{ background: b.color, height: 90 + ((i * 37) % 60) }} />
+            ))}
+          </div>
+          <div className={`${s.mono} ${s.hint}`}>scroll, or use the arrow keys, for the next one</div>
+        </section>
+
+        <section className={s.layer} data-layer="hi" aria-label="Say hi">
+          <Fill tokens={hi} id="flow-hi" />
+          <nav className={s.more} aria-label="More">
+            {more.map((m) => (
+              <a key={m.href} href={m.href}>
+                {m.label}
+              </a>
+            ))}
+          </nav>
+        </section>
+
+        <div className={s.hand} data-hand aria-hidden />
+      </div>
+      <div className={s.spacer} data-spacer aria-hidden style={{ height: `${(totalLength(ps) + 1) * 100}lvh` }} />
+
+      <nav className={s.menu} aria-label="Parts of this page">
+        <button type="button" data-prev aria-label="Previous part">
+          ‹
+        </button>
+        <span data-where>01 · home</span>
+        <button type="button" data-next aria-label="Next part">
+          ›
+        </button>
+      </nav>
+    </div>
+  );
+}

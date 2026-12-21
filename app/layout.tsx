@@ -71,6 +71,13 @@ export const viewport: Viewport = {
  */
 const revealScript = `(function(){if(!('IntersectionObserver' in window))return;var d=document.documentElement;d.classList.add('reveal');setTimeout(function(){if(!window.__reveal)d.classList.remove('reveal')},4000)})()`;
 
+/**
+ * Pins the home page's scroll story before first paint (Flow.tsx), so its
+ * plain stacked sections never flash. If the story's script never runs, the
+ * class comes off again after four seconds and the sections are readable.
+ */
+const flowScript = `(function(){if(location.pathname!=='/')return;var d=document.documentElement;d.classList.add('flow-js');setTimeout(function(){if(!window.__flow)d.classList.remove('flow-js')},4000)})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
@@ -80,6 +87,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: revealScript }} />
+        <script dangerouslySetInnerHTML={{ __html: flowScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
