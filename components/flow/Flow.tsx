@@ -3,9 +3,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import {
   bookAt,
+  adPosition,
+  ADS_IN,
   clamp01,
+  stops,
   DONE_AT,
-  landingAt,
   ease,
   MOTION,
   nightCounts,
@@ -267,7 +269,8 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
         }
         case 'ads': {
           // The count steps back and the ads come up one by one onto the floor.
-          // Where they do not fit side by side (a phone), the row pans as you scroll.
+          // Where they do not fit side by side (a phone), one ad at a time is
+          // centred: it is held, then slides to the next (adPosition).
           dark = true;
           show.night = 1 - 0.8 * clamp01(a.t / 0.15);
           drawNight(1);
@@ -276,13 +279,21 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
           hand.dataset.tone = 'night';
           hand.style.top = '75vh';
           hand.style.width = '84vw';
+          const oneAtATime = adRow.scrollWidth > stage.clientWidth * 0.96;
+          const pos = oneAtATime ? adPosition(a.t, adEls.length) : 0;
           adEls.forEach((c, i) => {
-            const x = still ? 1 : clamp01((a.t - 0.05 - i * 0.08) / 0.15);
+            const x = still ? 1 : clamp01((a.t - 0.03 - i * 0.05) / (ADS_IN - 0.1));
+            const off = oneAtATime ? Math.min(1, Math.abs(i - pos)) : 0;
             c.style.transform = `translateY(${(1 - x) * 40}px)`;
-            c.style.opacity = String(x);
+            c.style.opacity = String(x * (1 - 0.65 * off));
           });
-          const over = Math.max(0, adRow.scrollWidth - stage.clientWidth * 0.88);
-          adRow.style.transform = `translateX(${-over * ease(clamp01((a.t - 0.3) / 0.6))}px)`;
+          if (oneAtATime && adEls.length) {
+            const centre = (i: number) => adEls[i].offsetLeft + adEls[i].offsetWidth / 2;
+            const i0 = Math.floor(pos);
+            const i1 = Math.min(i0 + 1, adEls.length - 1);
+            const c = centre(i0) + (centre(i1) - centre(i0)) * (pos - i0);
+            adRow.style.transform = `translateX(${stage.clientWidth / 2 - adRow.offsetLeft - c}px)`;
+          } else adRow.style.transform = 'none';
           break;
         }
         case 'toBooks': {
@@ -352,10 +363,13 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
     let cutTimer = 0;
     const jump = (d: number) => {
       if (cutTimer) return;
-      const a = partAt(ps, window.scrollY / vh);
-      const j = Math.max(0, Math.min(SECTIONS.length - 1, SECTIONS.indexOf(a.section) + d));
-      // Land where the section is finished, not on the transition into it.
-      const top = landingAt(ps, SECTIONS[j]) * vh;
+      // The next stop past where the reader is, or the one before: each lands where
+      // its part is finished, not on the transition into it (lib/flow.ts stops).
+      const u = window.scrollY / vh;
+      const all = stops(ps);
+      const to = d > 0 ? all.find((s) => s > u + 0.02) : [...all].reverse().find((s) => s < u - 0.02);
+      if (to === undefined) return;
+      const top = to * vh;
       if (reduced.matches) return window.scrollTo({ top, behavior: 'instant' });
       stage.style.opacity = '0';
       cutTimer = window.setTimeout(() => {

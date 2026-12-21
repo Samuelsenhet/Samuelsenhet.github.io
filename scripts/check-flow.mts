@@ -12,6 +12,9 @@ import {
   parts,
   readNights,
   SECTIONS,
+  stops,
+  adPosition,
+  ADS_HOLD_UNTIL,
   landingAt,
   DONE_AT,
   SHELF_HOLD,
@@ -69,6 +72,26 @@ assert.equal(bookAt(partAt(ps, landingAt(ps, "things i've built")).t, 7), 0);
 assert.equal(partAt(ps, landingAt(ps, 'say hi')).id, 'hi');
 assert.ok(partAt(ps, landingAt(ps, 'say hi')).t >= DONE_AT.hi);
 for (const sec of SECTIONS) assert.equal(partAt(ps, landingAt(ps, sec)).section, sec);
+
+// The menu stops once per section and once more for the ads, in order.
+const st = stops(ps);
+assert.equal(st.length, SECTIONS.length + 1);
+assert.ok(st.every((u, i) => i === 0 || u > st[i - 1]));
+assert.equal(st.filter((u) => partAt(ps, u).id === 'ads').length, 1);
+assert.ok(partAt(ps, st.find((u) => partAt(ps, u).id === 'ads')!).t <= ADS_HOLD_UNTIL);
+
+// One ad at a time where they do not fit: each is held, then slides to the next.
+assert.equal(adPosition(0, 3), 0);
+assert.equal(adPosition(ADS_HOLD_UNTIL, 3), 0);
+assert.equal(adPosition(1, 3), 2);
+let last = 0;
+for (let x = 0; x <= 1; x += 0.01) {
+  const pos = adPosition(x, 3);
+  assert.ok(pos >= last - 1e-9, 'never slides back');
+  last = pos;
+}
+assert.ok(Number.isInteger(adPosition(0.95, 3)), 'the last ad is held at the end');
+assert.equal(adPosition(0.5, 1), 0);
 
 // Ease starts at 0, ends at 1, passes the middle, and clamps outside.
 assert.equal(ease(0), 0);

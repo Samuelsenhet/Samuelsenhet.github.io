@@ -123,6 +123,29 @@ export function landingAt(ps: Part[], section: Section): number {
   }
 }
 
+/** The ads part (0 to 1): all ads are in by ADS_IN, the first is held until ADS_HOLD_UNTIL, the last from ADS_LAST. */
+export const ADS_IN = 0.2;
+export const ADS_HOLD_UNTIL = 0.35;
+const ADS_LAST = 0.9;
+
+/**
+ * Which ad is centred, as a position from 0 to n-1, where they do not fit side
+ * by side (a phone): each ad is held for the first half of its stretch, then
+ * slides to the next, so an ad is never left half cut while you scroll.
+ */
+export function adPosition(t: number, n: number): number {
+  if (n <= 1) return 0;
+  const p = clamp01((t - ADS_IN) / (ADS_LAST - ADS_IN)) * (n - 1);
+  const i = Math.min(n - 2, Math.floor(p));
+  return i + ease(clamp01((p - i - 0.5) / 0.5));
+}
+
+/** Where the menu stops, in viewport heights: once per section, and once more for the ads. */
+export function stops(ps: Part[]): number[] {
+  const ads = partStart(ps, 'ads') + 0.28 * ps.find((p) => p.id === 'ads')!.len;
+  return SECTIONS.flatMap((s) => (s === 'the machine' ? [landingAt(ps, s), ads] : [landingAt(ps, s)]));
+}
+
 /** Ease in and out, steeper as `power` grows. */
 export function ease(t: number, power: number = MOTION.ZOOM_EASE_POWER): number {
   const x = clamp01(t);
