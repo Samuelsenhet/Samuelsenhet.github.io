@@ -25,6 +25,11 @@
   color: var(--text);
   font-family: var(--font-sans);
 }
+/* The site's ring is the dark theme's light text; here it takes the part's own ink. */
+.root a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
 
 .stage {
   background: var(--ground);
@@ -66,7 +71,6 @@
 .laptop {
   margin-top: 5vh;
   width: min(720px, 86vw);
-  transform-style: preserve-3d;
 }
 .lid {
   background: var(--text);
@@ -131,10 +135,19 @@
   font-family: var(--font-serif);
   font-style: normal;
   font-size: 1.08em;
+  line-height: 1;
 }
 .fill a {
   color: inherit;
   text-underline-offset: 0.12em;
+}
+.fill a:not(.pill) {
+  text-decoration: underline;
+  text-decoration-thickness: 0.04em;
+  text-decoration-color: rgb(16 25 34 / 0.35);
+}
+.fill a:not(.pill):hover {
+  text-decoration-color: currentColor;
 }
 .ico,
 .letter {
@@ -142,7 +155,7 @@
   width: 0.86em;
   height: 0.86em;
   border-radius: 0.22em;
-  vertical-align: -0.1em;
+  vertical-align: middle;
   margin: 0 0.12em;
   box-shadow: 0 2px 6px rgb(16 25 34 / 0.18);
 }
@@ -167,19 +180,25 @@
   border: 1px solid var(--line);
   border-radius: 99px;
   background: var(--raised);
-  vertical-align: 0.2em;
+  vertical-align: 0.12em;
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+.pill:hover {
+  border-color: var(--text);
 }
 .more {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 0 28px;
   margin-top: 6vh;
   max-width: min(980px, 88vw);
   width: 100%;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
+}
+.more a:hover {
+  color: var(--text);
 }
 .more a {
   color: var(--mid);
@@ -206,7 +225,7 @@
   font-size: clamp(64px, 10vw, 140px);
   line-height: 1;
   letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .facts {
   margin: 14px 0 0;
@@ -239,7 +258,19 @@
   border-color: var(--night-brass);
 }
 .grid b[data-k='hopp'] {
-  opacity: 0.4;
+  background: transparent;
+  border-style: dashed;
+}
+/* The facts line is the grid's legend. */
+.kFel {
+  color: var(--night-brass);
+}
+.kMerged {
+  color: var(--night-jade);
+}
+.kHopp {
+  text-decoration: underline dashed;
+  text-underline-offset: 0.2em;
 }
 
 /* 05 the shelf */
@@ -250,7 +281,7 @@
   width: 60vw;
   height: 70vh;
   transform: translateX(-50%);
-  background: radial-gradient(ellipse at 50% 0, rgb(255 217 179 / 0.2), transparent 65%);
+  background: radial-gradient(ellipse at 50% 3vh, rgb(255 217 179 / 0.2), transparent 65%);
   pointer-events: none;
 }
 .card {
@@ -295,17 +326,28 @@
   gap: 6px;
   align-items: flex-end;
   justify-content: center;
+  border-bottom: 1px solid var(--night-line);
 }
 .shelf b {
   width: clamp(18px, 3vw, 34px);
   border-radius: 3px 3px 0 0;
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  opacity: 0.55;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.35s;
 }
 .shelf b[data-open='true'] {
   transform: translateY(-24px);
+  opacity: 1;
 }
 .hint {
   margin-top: 4vh;
+}
+/* Arrow keys mean nothing on a touch screen. */
+@media (hover: none) {
+  .hint {
+    display: none;
+  }
 }
 
 .hand,
@@ -369,6 +411,7 @@
 :global(html.flow-js) .hint {
   position: absolute;
   left: 10vw;
+  right: 10vw;
   bottom: 10vh;
 }
 :global(html.flow-js) .hand {
@@ -382,11 +425,13 @@
   pointer-events: none;
   background: var(--line);
 }
-.hand[data-tone='night'] {
-  background: var(--night-line);
+:global(html.flow-js) .hand[data-tone='light'],
+:global(html.flow-js) .hand[data-tone='night'] {
+  background: var(--dim);
 }
-.hand[data-tone='lamp'] {
+:global(html.flow-js) .hand[data-tone='lamp'] {
   background: var(--accent);
+  box-shadow: 0 0 12px 2px rgb(255 217 179 / 0.6);
 }
 :global(html.flow-js) .spacer {
   display: block;
@@ -401,7 +446,8 @@
   gap: 6px;
   font-family: var(--font-mono);
   font-size: 12px;
-  background: rgb(255 255 255 / 0.72);
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 6px 20px -8px rgb(16 25 34 / 0.25);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--line);
@@ -429,8 +475,37 @@
 }
 .menu span {
   padding: 0 6px;
-  min-width: 128px;
+  white-space: nowrap;
+  min-width: 19ch;
   text-align: center;
+}
+/* Dark glass on the dark parts. */
+:global(html.flow-js) .stage[data-dark='true'] ~ .menu {
+  background: rgb(22 31 43 / 0.72);
+  border-color: var(--night-line);
+  color: var(--night-text);
+}
+:global(html.flow-js) .stage[data-dark='true'] ~ .menu button:hover {
+  background: var(--night-line);
+}
+:global(html.flow-js) .stage[data-dark='true'] ~ .menu button:focus-visible {
+  outline-color: var(--night-text);
+}
+/* On a phone the computer sits in the middle of the screen, not at the top. */
+@media (max-width: 640px) {
+  :global(html.flow-js) .hero {
+    justify-content: center;
+    padding-top: 0;
+  }
+  .laptop {
+    width: 82vw;
+  }
+}
+@media (max-width: 600px) {
+  :global(html.flow-js) .menu {
+    right: 50%;
+    transform: translateX(50%);
+  }
 }
 /* The site's own footer and grain belong to the other pages; the frame (Chrome.tsx) is not drawn here. */
 :global(html.flow-js) :global(.site-foot),

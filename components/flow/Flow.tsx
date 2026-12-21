@@ -11,7 +11,6 @@ import {
   parts,
   partStart,
   SECTIONS,
-  sectionStart,
   totalLength,
   wordFill,
   type Night,
@@ -183,10 +182,10 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
     // ponytail: the loop runs every frame while the page is open, for the spring; pause it when nothing moves if battery matters.
     // The machine's count and cells at `t`, 0 to 1.
     const drawNight = (t: number) => {
-      count.textContent = String(Math.round(cells.length * t));
+      count.textContent = String(Math.min(cells.length, Math.floor(cells.length * t * 1.2)));
       cells.forEach((c, i) => {
         const x = clamp01(t * cells.length * 1.2 - i);
-        c.style.transform = `translateY(${(1 - x) * 40}px)`;
+        c.style.transform = `translateY(${-(1 - x) * 24}px)`;
         c.style.opacity = String(x);
       });
     };
@@ -221,22 +220,23 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
           zoom = 1;
           break;
         case 'toAbout':
-          show.hero = 1 - a.t;
+          // The screen goes before the words come, so they never print over it.
+          show.hero = 1 - clamp01(a.t / 0.6);
           zoom = 1;
-          show.about = a.t;
+          show.about = clamp01((a.t - 0.4) / 0.6);
           fill(aboutWords, 0);
           break;
         case 'about':
           show.about = 1;
-          fill(aboutWords, a.t);
+          fill(aboutWords, a.t / 0.78); // full by three quarters, then held
           break;
         case 'toNight': {
           // The words go and a line stays behind; it sinks and becomes the floor.
-          show.about = 1 - clamp01(a.t * 3);
+          show.about = 1 - clamp01(a.t * 5);
           fill(aboutWords, 1);
           dark = a.t > 0.35;
           hand.dataset.tone = dark ? 'night' : 'light';
-          handOn = 1;
+          handOn = clamp01((a.t - 0.2) / 0.1); // after the words have gone, never through them
           hand.style.top = `${55 + 20 * ease(clamp01((a.t - 0.2) / 0.8))}vh`;
           hand.style.width = `${60 + 24 * a.t}vw`;
           show.night = clamp01((a.t - 0.7) / 0.3);
@@ -260,25 +260,30 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
           handOn = 1;
           hand.dataset.tone = 'lamp';
           const w = 84 * (1 - ease(clamp01(a.t / 0.6)));
-          hand.style.width = `${Math.max(w, 0.5)}vw`;
+          hand.style.width = w < 1 ? '6px' : `${w}vw`;
           hand.style.height = w < 1 ? '6px' : '1px';
-          hand.style.top = `${75 - 75 * ease(clamp01((a.t - 0.55) / 0.45))}vh`;
+          hand.style.top = `${75 - 72 * ease(clamp01((a.t - 0.55) / 0.45))}vh`;
           show.books = clamp01((a.t - 0.75) / 0.25);
           break;
         }
         case 'books':
           dark = true;
           show.books = 1;
+          // The point of light stays as the lamp's bulb.
+          handOn = 1;
+          hand.dataset.tone = 'lamp';
+          hand.style.width = hand.style.height = '6px';
+          hand.style.top = '3vh';
           break;
         case 'lights':
-          show.books = 1 - a.t;
+          show.books = 1 - clamp01(a.t * 2); // gone before the ground turns light
           dark = a.t <= 0.5;
           show.hi = clamp01((a.t - 0.5) * 2);
           fill(hiWords, 0);
           break;
         case 'hi':
           show.hi = 1;
-          fill(hiWords, a.t);
+          fill(hiWords, a.t / 0.72); // full before the page ends
           break;
       }
 
@@ -296,7 +301,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
       const sc = 1 + (S - 1) * zoom;
       laptop.style.transformOrigin = `${ox}px ${oy}px`;
       laptop.style.transform = `translate(${(window.innerWidth / 2 - cx) * zoom}px, ${(vh / 2 - cy) * zoom}px) scale(${sc}) rotateX(${rx * (1 - zoom)}deg) rotateY(${ry * (1 - zoom)}deg)`;
-      heroText.style.opacity = String(1 - clamp01(zoom * 3));
+      heroText.style.opacity = String(1 - clamp01(zoom * 8)); // gone before the lid reaches it
 
       stage.dataset.dark = String(dark);
       hand.style.opacity = String(handOn);
@@ -311,7 +316,9 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
     const jump = (d: number) => {
       const a = partAt(ps, window.scrollY / vh);
       const j = Math.max(0, Math.min(SECTIONS.length - 1, SECTIONS.indexOf(a.section) + d));
-      window.scrollTo({ top: sectionStart(ps, SECTIONS[j]) * vh + 2, behavior: reduced.matches ? 'auto' : 'smooth' });
+      // Land on the section's first settled part, not the transition into it.
+      const settled = ps.find((p) => p.section === SECTIONS[j] && !p.id.startsWith('to') && p.id !== 'lights')!;
+      window.scrollTo({ top: partStart(ps, settled.id) * vh + 2, behavior: reduced.matches ? 'auto' : 'smooth' });
     };
     // Tab can reach a link in a layer that is not showing; scroll the story to
     // where that layer is fully shown, so focus is never on something unseen.
@@ -351,7 +358,15 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
     window.addEventListener('resize', measure);
     window.addEventListener('pointermove', onPointer);
     document.addEventListener('pointerleave', onLeave);
-    window.addEventListener('deviceorientation', onTilt);
+    // iPhones only send the tilt after the visitor allows it, which needs a tap.
+    type Ask = { requestPermission?: () => Promise<string> };
+    const ask =
+      typeof DeviceOrientationEvent === 'undefined' ? undefined : (DeviceOrientationEvent as unknown as Ask).requestPermission;
+    const onFirstTap = () => {
+      ask?.call(DeviceOrientationEvent).then((r) => r === 'granted' && window.addEventListener('deviceorientation', onTilt)).catch(() => {});
+    };
+    if (ask) window.addEventListener('click', onFirstTap, { once: true });
+    else window.addEventListener('deviceorientation', onTilt);
     window.addEventListener('keydown', onKey);
     prev.addEventListener('click', onPrev);
     next.addEventListener('click', onNext);
@@ -364,6 +379,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
       window.removeEventListener('pointermove', onPointer);
       document.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('deviceorientation', onTilt);
+      window.removeEventListener('click', onFirstTap);
       window.removeEventListener('keydown', onKey);
       prev.removeEventListener('click', onPrev);
       next.removeEventListener('click', onNext);
@@ -407,9 +423,17 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
               {counts.total}
             </div>
             <p className={s.facts}>
-              {counts.total
-                ? `Nights in the log. ${counts.failed} failed. ${counts.skipped} skipped. ${counts.merged} delivered something that got merged. Every one is in the log.`
-                : 'No nights in the log yet.'}
+              {/* The sentence is the grid's legend: each count wears its cells' look. */}
+              {counts.total ? (
+                <>
+                  Nights in the log. <span className={s.kFel}>{counts.failed} failed</span>.{' '}
+                  <span className={s.kHopp}>{counts.skipped} skipped</span>.{' '}
+                  <span className={s.kMerged}>{counts.merged} delivered something that got merged</span>. Every one is in
+                  the log.
+                </>
+              ) : (
+                'No nights in the log yet.'
+              )}
             </p>
           </div>
           <div className={s.grid} aria-hidden>
