@@ -1,0 +1,120 @@
+/**
+ * The scroll maths of the home page (components/flow/Flow.tsx), kept pure so
+ * `npm run check` can pin it. Lengths are in viewport heights; `t` is how far
+ * into a part the reader is, 0 to 1.
+ */
+
+export type PartId =
+  | 'hero'
+  | 'zoom'
+  | 'enhet'
+  | 'toAbout'
+  | 'about'
+  | 'toNight'
+  | 'night'
+  | 'toBooks'
+  | 'books'
+  | 'lights'
+  | 'hi';
+
+/** What the menu calls each stretch of the page. */
+export const SECTIONS = ['home', 'enhet studio', 'about me', 'the machine', "things i've built", 'say hi'] as const;
+export type Section = (typeof SECTIONS)[number];
+
+export type Part = { id: PartId; len: number; section: Section };
+
+/** Tuned by eye in the approved sketch (scratch/flode.html, "Kopiera värden"). */
+export const MOTION = {
+  TILT_MAX_DEG: 8,
+  TILT_STIFFNESS: 0.08,
+  TILT_DAMPING: 0.78,
+  ZOOM_EASE_POWER: 2.2,
+  FILL_SOFTNESS_WORDS: 3,
+} as const;
+
+/** The parts in order. The shelf gets half a screen per book, between one and twelve books' worth. */
+export function parts(books: number): Part[] {
+  const shelf = 0.5 * Math.max(1, Math.min(books, 12));
+  return [
+    { id: 'hero', len: 0.6, section: 'home' },
+    { id: 'zoom', len: 1.2, section: 'home' },
+    { id: 'enhet', len: 0.8, section: 'enhet studio' },
+    { id: 'toAbout', len: 0.4, section: 'about me' },
+    { id: 'about', len: 1.6, section: 'about me' },
+    { id: 'toNight', len: 0.6, section: 'the machine' },
+    { id: 'night', len: 1.6, section: 'the machine' },
+    { id: 'toBooks', len: 0.6, section: "things i've built" },
+    { id: 'books', len: shelf, section: "things i've built" },
+    { id: 'lights', len: 0.4, section: 'say hi' },
+    { id: 'hi', len: 1.2, section: 'say hi' },
+  ];
+}
+
+export const totalLength = (ps: Part[]) => ps.reduce((a, p) => a + p.len, 0);
+
+export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** Which part `u` viewport heights of scroll falls in, and how far into it. Past the end stays on the last part. */
+export function partAt(ps: Part[], u: number): { index: number; id: PartId; t: number; section: Section } {
+  let start = 0;
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    if (u < start + p.len || i === ps.length - 1) {
+      return { index: i, id: p.id, t: clamp01((u - start) / p.len), section: p.section };
+    }
+    start += p.len;
+  }
+  throw new Error('parts() is never empty');
+}
+
+/** Where a section starts, in viewport heights. */
+export function sectionStart(ps: Part[], section: Section): number {
+  let start = 0;
+  for (const p of ps) {
+    if (p.section === section) return start;
+    start += p.len;
+  }
+  return 0;
+}
+
+/** Where a part starts, in viewport heights. */
+export function partStart(ps: Part[], id: PartId): number {
+  let start = 0;
+  for (const p of ps) {
+    if (p.id === id) return start;
+    start += p.len;
+  }
+  return 0;
+}
+
+/** Ease in and out, steeper as `power` grows. */
+export function ease(t: number, power: number = MOTION.ZOOM_EASE_POWER): number {
+  const x = clamp01(t);
+  return x < 0.5 ? Math.pow(2 * x, power) / 2 : 1 - Math.pow(2 - 2 * x, power) / 2;
+}
+
+/** How lit word `i` of `n` is when the paragraph is `t` filled: 0 is pale, 1 is ink. */
+export function wordFill(i: number, n: number, t: number, soft: number = MOTION.FILL_SOFTNESS_WORDS): number {
+  const s = soft + 1;
+  return clamp01((clamp01(t) * (n + s) - i) / s);
+}
+
+/** Which book is open when the shelf is `t` scrolled. */
+export const bookAt = (t: number, n: number) => (n <= 0 ? -1 : Math.min(n - 1, Math.floor(clamp01(t) * n)));
+
+export type Night = '' | 'hopp' | 'fel' | 'mergad';
+
+/** Enhet Studio's sajtdata.json says what each night was; anything else counts as an ordinary night. */
+export function readNights(rutor: unknown): Night[] {
+  if (!Array.isArray(rutor)) return [];
+  return rutor.map((r) => (r === 'hopp' || r === 'fel' || r === 'mergad' ? r : ''));
+}
+
+export function nightCounts(nights: Night[]) {
+  return {
+    total: nights.length,
+    failed: nights.filter((n) => n === 'fel').length,
+    skipped: nights.filter((n) => n === 'hopp').length,
+    merged: nights.filter((n) => n === 'mergad').length,
+  };
+}

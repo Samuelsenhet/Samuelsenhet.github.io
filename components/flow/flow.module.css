@@ -1,0 +1,514 @@
+/*
+ * The home page's scene (Flow.tsx). Colours are the site's own tokens from
+ * app/globals.css: the light set (--color-* in :root) for home, about and say
+ * hi, the dark set (.dark) for the machine and the shelf. Written out here
+ * because the site runs in .dark everywhere else.
+ *
+ * Without html.flow-js (no JavaScript) every part is a plain section, one
+ * after the other. With it, the stage is pinned and Flow.tsx drives it.
+ */
+.root {
+  --ground: #f1f4f7;
+  --raised: #ffffff;
+  --line: #d8e0e8;
+  --text: #101922;
+  --mid: #4a5a6b;
+  --dim: #5a6b7e;
+  --accent: #ffd9b3;
+  --night: #0f1620;
+  --night-raised: #161f2b;
+  --night-line: #253345;
+  --night-text: #e6ecf3;
+  --night-mid: #95a5b7;
+  --night-jade: #57c79b;
+  --night-brass: #c79b5a;
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+/* The site's ring is the dark theme's light text; here it takes the part's own ink. */
+.root a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.stage {
+  background: var(--ground);
+}
+.layer {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10vh 6vw;
+  position: relative;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: lowercase;
+  color: var(--dim);
+}
+
+/* 01 home */
+.hero {
+  justify-content: flex-start;
+  padding-top: 9vh;
+  perspective: 1400px;
+}
+.heroText {
+  text-align: center;
+  max-width: 640px;
+}
+.statement {
+  margin: 14px 0 0;
+  font-weight: 400;
+  font-size: clamp(18px, 2.1vw, 24px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.laptop {
+  margin-top: 5vh;
+  width: min(720px, 86vw);
+}
+.lid {
+  background: var(--text);
+  border-radius: 14px 14px 4px 4px;
+  padding: 2.2% 2.2% 3%;
+  box-shadow: 0 30px 60px -30px rgb(16 25 34 / 0.45);
+}
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #fbf9f4;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.screen iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 800px;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  background: #fbf9f4;
+}
+.base {
+  height: 14px;
+  margin: 0 -6%;
+  background: linear-gradient(#c9d2dc, #a9b5c3);
+  border-radius: 0 0 18px 18px;
+  position: relative;
+}
+.base::after {
+  content: '';
+  position: absolute;
+  left: 42%;
+  right: 42%;
+  top: 0;
+  height: 5px;
+  background: #97a4b3;
+  border-radius: 0 0 6px 6px;
+}
+
+/* 03 about me and 06 say hi: words that fill from pale to ink */
+.fill {
+  max-width: min(980px, 88vw);
+  margin: 0;
+  font-size: clamp(26px, 4.1vw, 56px);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+.w {
+  transition: opacity 0.15s;
+}
+.fill i {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-size: 1.08em;
+  line-height: 1;
+}
+.fill a {
+  color: inherit;
+  text-underline-offset: 0.12em;
+}
+.fill a:not(.pill) {
+  text-decoration: underline;
+  text-decoration-thickness: 0.04em;
+  text-decoration-color: rgb(16 25 34 / 0.35);
+}
+.fill a:not(.pill):hover {
+  text-decoration-color: currentColor;
+}
+.ico,
+.letter {
+  display: inline-flex;
+  width: 0.86em;
+  height: 0.86em;
+  border-radius: 0.22em;
+  vertical-align: middle;
+  margin: 0 0.12em;
+  box-shadow: 0 2px 6px rgb(16 25 34 / 0.18);
+}
+.ico {
+  object-fit: cover;
+}
+.letter {
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  background: var(--text);
+  color: var(--ground);
+}
+.letter small {
+  font-size: 0.5em;
+}
+.pill {
+  font-family: var(--font-mono);
+  font-size: 0.5em;
+  letter-spacing: 0;
+  padding: 0.25em 0.8em;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--raised);
+  vertical-align: 0.12em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.pill:hover {
+  border-color: var(--text);
+}
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 6vh;
+  max-width: min(980px, 88vw);
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.more a:hover {
+  color: var(--text);
+}
+.more a {
+  color: var(--mid);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 04 the machine */
+.night,
+.books {
+  background: var(--night);
+  color: var(--night-text);
+}
+.night .mono,
+.books .mono {
+  color: var(--night-mid);
+}
+.nightHead {
+  align-self: flex-start;
+}
+.count {
+  font-family: var(--font-serif);
+  font-size: clamp(64px, 10vw, 140px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.facts {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--night-mid);
+  max-width: 340px;
+}
+.grid {
+  margin-top: 6vh;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  align-items: flex-end;
+}
+.grid b {
+  width: clamp(10px, 1.9vw, 22px);
+  height: clamp(10px, 1.9vw, 22px);
+  border-radius: 4px;
+  background: var(--night-raised);
+  border: 1px solid var(--night-line);
+}
+.grid b[data-k='mergad'] {
+  background: var(--night-jade);
+  border-color: var(--night-jade);
+}
+.grid b[data-k='fel'] {
+  background: transparent;
+  border-color: var(--night-brass);
+}
+.grid b[data-k='hopp'] {
+  background: transparent;
+  border-style: dashed;
+}
+/* The facts line is the grid's legend. */
+.kFel {
+  color: var(--night-brass);
+}
+.kMerged {
+  color: var(--night-jade);
+}
+.kHopp {
+  text-decoration: underline dashed;
+  text-underline-offset: 0.2em;
+}
+
+/* 05 the shelf */
+.lamp {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 60vw;
+  height: 70vh;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 3vh, rgb(255 217 179 / 0.2), transparent 65%);
+  pointer-events: none;
+}
+.card {
+  align-self: flex-start;
+  max-width: min(460px, 86vw);
+  margin-bottom: 4vh;
+}
+.card h2 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(40px, 5.4vw, 72px);
+  line-height: 1;
+  margin: 10px 0 12px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.card p {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--night-mid);
+  margin: 0 0 14px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.links a {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--night-text);
+  border: 1px solid var(--night-line);
+  border-radius: 99px;
+  padding: 0 14px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.shelf {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--night-line);
+}
+.shelf b {
+  width: clamp(18px, 3vw, 34px);
+  border-radius: 3px 3px 0 0;
+  opacity: 0.55;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.35s;
+}
+.shelf b[data-open='true'] {
+  transform: translateY(-24px);
+  opacity: 1;
+}
+.hint {
+  margin-top: 4vh;
+}
+/* Arrow keys mean nothing on a touch screen. */
+@media (hover: none) {
+  .hint {
+    display: none;
+  }
+}
+
+.hand,
+.menu,
+.spacer {
+  display: none;
+}
+
+/* ---- Pinned: html.flow-js ---- */
+:global(html.flow-js) .stage {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  transition: background 0.25s;
+}
+:global(html.flow-js) .stage[data-dark='true'] {
+  background: var(--night);
+}
+:global(html.flow-js) .layer {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: none;
+}
+:global(html.flow-js) .layer[data-on='true'] {
+  pointer-events: auto;
+}
+:global(html.flow-js) .hero {
+  padding-top: 9vh;
+}
+:global(html.flow-js) .nightHead {
+  position: absolute;
+  left: 8vw;
+  top: 14vh;
+}
+:global(html.flow-js) .grid {
+  position: absolute;
+  left: 8vw;
+  right: 8vw;
+  bottom: 25vh;
+  margin: 0;
+}
+:global(html.flow-js) .card {
+  position: absolute;
+  left: 10vw;
+  top: 16vh;
+}
+/* Without JavaScript every book's card is listed; with it, one is open at a time. */
+:global(html.flow-js) .card[data-open='false'] {
+  display: none;
+}
+:global(html.flow-js) .shelf {
+  position: absolute;
+  left: 10vw;
+  right: 10vw;
+  bottom: 25vh;
+}
+:global(html.flow-js) .hint {
+  position: absolute;
+  left: 10vw;
+  right: 10vw;
+  bottom: 10vh;
+}
+:global(html.flow-js) .hand {
+  display: block;
+  position: absolute;
+  left: 50%;
+  height: 1px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--line);
+}
+:global(html.flow-js) .hand[data-tone='light'],
+:global(html.flow-js) .hand[data-tone='night'] {
+  background: var(--dim);
+}
+:global(html.flow-js) .hand[data-tone='lamp'] {
+  background: var(--accent);
+  box-shadow: 0 0 12px 2px rgb(255 217 179 / 0.6);
+}
+:global(html.flow-js) .spacer {
+  display: block;
+}
+:global(html.flow-js) .menu {
+  position: fixed;
+  right: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 6px 20px -8px rgb(16 25 34 / 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 5px;
+  color: var(--text);
+}
+.menu button {
+  all: unset;
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.menu button:hover {
+  background: var(--line);
+}
+.menu button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.menu span {
+  padding: 0 6px;
+  white-space: nowrap;
+  min-width: 19ch;
+  text-align: center;
+}
+/* Dark glass on the dark parts. */
+:global(html.flow-js) .stage[data-dark='true'] ~ .menu {
+  background: rgb(22 31 43 / 0.72);
+  border-color: var(--night-line);
+  color: var(--night-text);
+}
+:global(html.flow-js) .stage[data-dark='true'] ~ .menu button:hover {
+  background: var(--night-line);
+}
+:global(html.flow-js) .stage[data-dark='true'] ~ .menu button:focus-visible {
+  outline-color: var(--night-text);
+}
+/* On a phone the computer sits in the middle of the screen, not at the top. */
+@media (max-width: 640px) {
+  :global(html.flow-js) .hero {
+    justify-content: center;
+    padding-top: 0;
+  }
+  .laptop {
+    width: 82vw;
+  }
+}
+@media (max-width: 600px) {
+  :global(html.flow-js) .menu {
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+/* The site's own footer and grain belong to the other pages; the frame (Chrome.tsx) is not drawn here. */
+:global(html.flow-js) :global(.site-foot),
+:global(html.flow-js) :global(.grain) {
+  display: none;
+}

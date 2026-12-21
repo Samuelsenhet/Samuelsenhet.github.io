@@ -40,6 +40,7 @@ export type BookLook = {
 export const bookLooks: Record<string, BookLook> = {
   maak: { pose: 'cover', color: '#2f4a3a', ink: '#efe6d2', face: 'sans', width: 146, height: 210, tilt: -2, kinds: ['app', 'ai'] },
   'prata-oppet': { pose: 'spine', color: '#6e2a26', ink: '#f3e7d8', face: 'sans', caps: true, width: 44, height: 214, kinds: ['people'] },
+  hittegods: { pose: 'spine', color: '#9a4a26', ink: '#fbf0e4', face: 'sans', width: 42, height: 206, kinds: ['app'] },
   bibelrosten: { pose: 'spine', color: '#22324a', ink: '#c9a75e', band: '#c9a75e', face: 'sans', width: 48, height: 228, kinds: ['app', 'ai'] },
   crava: { pose: 'spine', color: '#b98a3a', ink: '#2a1f14', face: 'sans', caps: true, width: 40, height: 200, kinds: ['app'] },
   heytid: { pose: 'flat', color: '#8fa3b8', ink: '#1d2733', face: 'sans', width: 190, height: 34, kinds: ['app', 'web'] },

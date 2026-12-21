@@ -108,6 +108,29 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: 'hittegods',
+    name: 'Hittegods',
+    summary:
+      'A private iPhone app where you keep what you have lost as notes in a box: things, people, places, moments.',
+    status: 'building',
+    marker: '',
+    statusLabel: 'In development',
+    repo: null,
+    link: { label: 'See the page', href: 'https://hittegods-2.expo.app' },
+    stack: ['TypeScript', 'Expo', 'React Native', 'SQLite'],
+    body: [
+      'Hittegods is a box for what you have lost: a thing, a person, a place, a moment, or the person you used to be. Each one goes in as a note, and the notes sit on shelves for what you want to find again, what you want to remember, and what has turned up.',
+      'It asks one question a day and reminds you gently, at most once a week. The box locks with Face ID.',
+      'There is no server. Everything stays on the phone. Still in development.',
+    ],
+    facts: [
+      { term: 'Platform', value: 'iPhone, built with Expo' },
+      { term: 'Your notes', value: 'Stored on the phone only, no server' },
+      { term: 'Lock', value: 'Face ID' },
+      { term: 'Market', value: 'Sweden' },
+    ],
+  },
+  {
     slug: 'bibelrosten',
     name: 'Bibelrösten',
     summary:

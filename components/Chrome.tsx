@@ -6,7 +6,6 @@ import { profile } from '@/content/profile';
 
 /** What the bottom-left corner says, per section. */
 function sectionLabel(pathname: string): string {
-  if (pathname === '/') return 'Built end to end';
   if (pathname.startsWith('/work/') && pathname !== '/work/') return 'Work · Project';
   if (pathname.startsWith('/work')) return 'Work';
   if (pathname.startsWith('/writing')) return 'Writing';
@@ -45,6 +44,9 @@ export function Chrome() {
     };
   }, [pathname]);
 
+  // The home page is its own scene (Flow.tsx), with no frame around it.
+  if (pathname === '/') return null;
+
   return (
     <div ref={ref} className="chrome" aria-hidden>
       <div className="chrome-frame" />
@@ -52,13 +54,6 @@ export function Chrome() {
       <span className="chrome-mark tr">+</span>
       <span className="chrome-mark bl">+</span>
       <span className="chrome-mark br">+</span>
-      {/* On the home page there is no nav at the top, so the name takes the corner. */}
-      {pathname === '/' && (
-        <div className="chrome-meta tl">
-          <span className="chrome-name">{profile.name}</span>
-          {profile.role}
-        </div>
-      )}
       <div className="chrome-meta tr">Portfolio — 2026</div>
       <div className="chrome-meta bl">{sectionLabel(pathname)}</div>
       <div className="chrome-meta right">Based in {profile.location}</div>
