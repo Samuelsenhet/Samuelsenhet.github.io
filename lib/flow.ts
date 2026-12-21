@@ -12,6 +12,7 @@ export type PartId =
   | 'about'
   | 'toNight'
   | 'night'
+  | 'ads'
   | 'toBooks'
   | 'books'
   | 'lights'
@@ -32,20 +33,30 @@ export const MOTION = {
   FILL_SOFTNESS_WORDS: 3,
 } as const;
 
-/** The parts in order. The shelf gets half a screen per book, between one and twelve books' worth. */
+/** Screens the last book stays open before say hi begins. */
+export const SHELF_HOLD = 0.5;
+
+const shelfLength = (books: number) => 0.5 * Math.max(1, Math.min(books, 12)) + SHELF_HOLD;
+
+/**
+ * The parts in order. The shelf gets half a screen per book, between one and
+ * twelve books' worth, and a hold on the last. About me and the ads are long
+ * enough to read before the next part comes (Samuel 2026-12-21).
+ */
 export function parts(books: number): Part[] {
-  const shelf = 0.5 * Math.max(1, Math.min(books, 12));
+  const shelf = shelfLength(books);
   return [
     { id: 'hero', len: 0.6, section: 'home' },
     { id: 'zoom', len: 1.2, section: 'home' },
     { id: 'enhet', len: 0.8, section: 'enhet studio' },
     { id: 'toAbout', len: 0.4, section: 'about me' },
-    { id: 'about', len: 1.6, section: 'about me' },
-    { id: 'toNight', len: 0.6, section: 'the machine' },
+    { id: 'about', len: 2.2, section: 'about me' },
+    { id: 'toNight', len: 0.8, section: 'the machine' },
     { id: 'night', len: 1.6, section: 'the machine' },
+    { id: 'ads', len: 2.2, section: 'the machine' },
     { id: 'toBooks', len: 0.6, section: "things i've built" },
     { id: 'books', len: shelf, section: "things i've built" },
-    { id: 'lights', len: 0.4, section: 'say hi' },
+    { id: 'lights', len: 0.8, section: 'say hi' },
     { id: 'hi', len: 1.2, section: 'say hi' },
   ];
 }
@@ -99,8 +110,12 @@ export function wordFill(i: number, n: number, t: number, soft: number = MOTION.
   return clamp01((clamp01(t) * (n + s) - i) / s);
 }
 
-/** Which book is open when the shelf is `t` scrolled. */
-export const bookAt = (t: number, n: number) => (n <= 0 ? -1 : Math.min(n - 1, Math.floor(clamp01(t) * n)));
+/** Which book is open when the shelf is `t` scrolled; the last stays open through the hold. */
+export function bookAt(t: number, n: number): number {
+  if (n <= 0) return -1;
+  const len = shelfLength(n);
+  return Math.min(n - 1, Math.floor(clamp01((clamp01(t) * len) / (len - SHELF_HOLD)) * n));
+}
 
 export type Night = '' | 'hopp' | 'fel' | 'mergad';
 
