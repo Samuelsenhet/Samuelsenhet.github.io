@@ -98,6 +98,31 @@ export function partStart(ps: Part[], id: PartId): number {
   return 0;
 }
 
+/** How far into its part (0 to 1) each thing is finished: about's words filled, the nights counted, say hi filled. */
+export const DONE_AT = { about: 0.6, night: 0.6, hi: 0.72 } as const;
+
+/**
+ * Where the menu lands for a section, in viewport heights: where it is
+ * finished, so a cut never shows pale words or an empty count.
+ */
+export function landingAt(ps: Part[], section: Section): number {
+  const at = (id: PartId, t: number) => partStart(ps, id) + t * ps.find((p) => p.id === id)!.len;
+  switch (section) {
+    case 'home':
+      return 0;
+    case 'enhet studio':
+      return at('enhet', 0.5);
+    case 'about me':
+      return at('about', DONE_AT.about + 0.05);
+    case 'the machine':
+      return at('night', DONE_AT.night + 0.05);
+    case "things i've built":
+      return at('books', 0.01);
+    case 'say hi':
+      return at('hi', DONE_AT.hi + 0.05);
+  }
+}
+
 /** Ease in and out, steeper as `power` grows. */
 export function ease(t: number, power: number = MOTION.ZOOM_EASE_POWER): number {
   const x = clamp01(t);

@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef } from 'react';
 import {
   bookAt,
   clamp01,
+  DONE_AT,
+  landingAt,
   ease,
   MOTION,
   nightCounts,
@@ -17,6 +19,9 @@ import {
   type Night,
 } from '@/lib/flow';
 import s from './flow.module.css';
+
+/** How long the stage takes to fade out (and in again) when the menu cuts to a part. */
+const CUT_MS = 180;
 
 /** A run of words, or one thing that fills like a word: an italic, an app icon, a link. */
 export type Token =
@@ -235,7 +240,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
           break;
         case 'about':
           show.about = 1;
-          fill(aboutWords, a.t / 0.6); // full by six tenths, then held to be read
+          fill(aboutWords, a.t / DONE_AT.about); // then held to be read
           break;
         case 'toNight': {
           // The words go and a line stays behind; it sinks and becomes the floor.
@@ -257,7 +262,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
           hand.dataset.tone = 'night';
           hand.style.top = '75vh';
           hand.style.width = '84vw';
-          drawNight(still ? 1 : clamp01(a.t / 0.6));
+          drawNight(still ? 1 : clamp01(a.t / DONE_AT.night));
           break;
         }
         case 'ads': {
@@ -311,7 +316,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
           break;
         case 'hi':
           show.hi = 1;
-          fill(hiWords, a.t / 0.72); // full before the page ends
+          fill(hiWords, a.t / DONE_AT.hi); // full before the page ends
           break;
       }
 
@@ -341,12 +346,23 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
       where.textContent = `${String(n).padStart(2, '0')} · ${a.section}`;
     };
 
+    // The menu cuts to the next part: the stage fades out, the page jumps, the
+    // stage fades in. Scrolling there smoothly would play every part in between
+    // in half a second, which on a phone is a blur of the whole story.
+    let cutTimer = 0;
     const jump = (d: number) => {
+      if (cutTimer) return;
       const a = partAt(ps, window.scrollY / vh);
       const j = Math.max(0, Math.min(SECTIONS.length - 1, SECTIONS.indexOf(a.section) + d));
-      // Land on the section's first settled part, not the transition into it.
-      const settled = ps.find((p) => p.section === SECTIONS[j] && !p.id.startsWith('to') && p.id !== 'lights')!;
-      window.scrollTo({ top: partStart(ps, settled.id) * vh + 2, behavior: reduced.matches ? 'auto' : 'smooth' });
+      // Land where the section is finished, not on the transition into it.
+      const top = landingAt(ps, SECTIONS[j]) * vh;
+      if (reduced.matches) return window.scrollTo({ top, behavior: 'instant' });
+      stage.style.opacity = '0';
+      cutTimer = window.setTimeout(() => {
+        window.scrollTo({ top, behavior: 'instant' });
+        stage.style.opacity = '1';
+        cutTimer = 0;
+      }, CUT_MS);
     };
     // Tab can reach a link in a layer that is not showing; scroll the story to
     // where that layer is fully shown, so focus is never on something unseen.
@@ -400,6 +416,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
     next.addEventListener('click', onNext);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(cutTimer);
       html.classList.remove('flow-js');
       (window as { __flow?: boolean }).__flow = false;
       stage.removeEventListener('focusin', onFocus);
