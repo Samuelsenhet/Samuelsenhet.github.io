@@ -12,6 +12,8 @@ import {
   parts,
   readNights,
   SECTIONS,
+  landingAt,
+  DONE_AT,
   SHELF_HOLD,
   partStart,
   sectionStart,
@@ -55,6 +57,18 @@ assert.equal(partAt(ps, sectionStart(ps, 'say hi') + 0.01).section, 'say hi');
 assert.equal(partStart(ps, 'hero'), 0);
 assert.equal(partAt(ps, partStart(ps, 'about') + 0.001).id, 'about');
 assert.equal(partAt(ps, partStart(ps, 'books') + 0.001).id, 'books');
+
+// The menu lands where a section is finished: about filled, the nights counted, say hi filled.
+assert.equal(landingAt(ps, 'home'), 0);
+assert.equal(partAt(ps, landingAt(ps, 'about me')).id, 'about');
+assert.ok(partAt(ps, landingAt(ps, 'about me')).t >= DONE_AT.about);
+assert.equal(partAt(ps, landingAt(ps, 'the machine')).id, 'night');
+assert.ok(partAt(ps, landingAt(ps, 'the machine')).t >= DONE_AT.night);
+assert.equal(partAt(ps, landingAt(ps, "things i've built")).id, 'books');
+assert.equal(bookAt(partAt(ps, landingAt(ps, "things i've built")).t, 7), 0);
+assert.equal(partAt(ps, landingAt(ps, 'say hi')).id, 'hi');
+assert.ok(partAt(ps, landingAt(ps, 'say hi')).t >= DONE_AT.hi);
+for (const sec of SECTIONS) assert.equal(partAt(ps, landingAt(ps, sec)).section, sec);
 
 // Ease starts at 0, ends at 1, passes the middle, and clamps outside.
 assert.equal(ease(0), 0);

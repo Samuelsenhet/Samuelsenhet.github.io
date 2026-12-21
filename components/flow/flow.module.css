@@ -393,7 +393,9 @@
   inset: 0;
   z-index: 20;
   overflow: hidden;
-  transition: background 0.25s;
+  transition:
+    background 0.25s,
+    opacity 0.18s; /* the menu's cut; Flow.tsx CUT_MS */
 }
 :global(html.flow-js) .stage[data-dark='true'] {
   background: var(--night);
