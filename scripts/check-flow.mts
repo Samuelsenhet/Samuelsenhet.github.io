@@ -12,6 +12,7 @@ import {
   parts,
   readNights,
   SECTIONS,
+  SHELF_HOLD,
   partStart,
   sectionStart,
   totalLength,
@@ -22,11 +23,19 @@ import {
 const ps = parts(7);
 assert.deepEqual([...new Set(ps.map((p) => p.section))], [...SECTIONS]);
 
-// The shelf grows half a screen per book, never below one book or above twelve.
+// The shelf grows half a screen per book, never below one book or above twelve,
+// plus a hold on the last book so it does not hurry into say hi.
 const shelf = (n: number) => parts(n).find((p) => p.id === 'books')!.len;
-assert.equal(shelf(0), 0.5);
-assert.equal(shelf(7), 3.5);
-assert.equal(shelf(100), 6);
+assert.equal(shelf(0), 0.5 + SHELF_HOLD);
+assert.equal(shelf(7), 3.5 + SHELF_HOLD);
+assert.equal(shelf(100), 6 + SHELF_HOLD);
+
+// About me is held before the machine, and the ads have their own part inside the machine.
+const len = (id: string) => ps.find((p) => p.id === id)!.len;
+assert.ok(len('about') >= 2.2, 'about is long enough to read before the machine');
+assert.equal(partAt(ps, partStart(ps, 'ads') + 0.01).section, 'the machine');
+assert.ok(partStart(ps, 'ads') > partStart(ps, 'night'));
+assert.ok(partStart(ps, 'ads') < partStart(ps, 'toBooks'));
 
 // Scroll maps to the part it is in and how far in; past the end stays at the end.
 assert.deepEqual(partAt(ps, 0), { index: 0, id: 'hero', t: 0, section: 'home' });
@@ -63,6 +72,9 @@ assert.equal(bookAt(0, 7), 0);
 assert.equal(bookAt(0.999, 7), 6);
 assert.equal(bookAt(1, 7), 6);
 assert.equal(bookAt(0.5, 0), -1);
+// The last book is open for its own half screen and the hold: 7 books, 4 screens, the last from 3/4.
+assert.equal(bookAt(0.74, 7), 5);
+assert.equal(bookAt(0.76, 7), 6);
 
 // Nights come from another site's file: unknown values are ordinary nights, a non-list is none.
 assert.deepEqual(readNights(['fel', 'x', null, 'mergad', 'hopp']), ['fel', '', '', 'mergad', 'hopp']);

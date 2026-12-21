@@ -11,6 +11,7 @@ import {
   parts,
   partStart,
   SECTIONS,
+  SHELF_HOLD,
   totalLength,
   wordFill,
   type Night,
@@ -24,6 +25,9 @@ export type Token =
   | { icon: string; alt: string }
   | { letter: string; alt: string }
   | { link: string; href: string; pill?: boolean; em?: boolean };
+
+/** One of Enhet Studio's ads, as a picture of the ad on its own page. */
+export type FlowAd = { src: string; alt: string; width: number; height: number };
 
 export type FlowBook = {
   slug: string;
@@ -42,6 +46,7 @@ type Props = {
   more: { label: string; href: string }[];
   enhet: { url: string; live: boolean; still: string };
   nights: Night[];
+  ads: FlowAd[];
   books: FlowBook[];
 };
 
@@ -96,7 +101,7 @@ function Fill({ tokens, id }: { tokens: Token[]; id: string }) {
  * on a client-side visit) pins a stage to the screen and one animation frame
  * loop sets what each layer shows from the scroll position.
  */
-export function Flow({ handle, statement, about, hi, more, enhet, nights, books }: Props) {
+export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, books }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const counts = nightCounts(nights);
   const ps = parts(books.length);
@@ -120,8 +125,10 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
     const cells = [...el.querySelectorAll<HTMLElement>('[data-cell]')];
     const spines = [...el.querySelectorAll<HTMLElement>('[data-spine]')];
     const cardsEls = [...el.querySelectorAll<HTMLElement>('[data-card]')];
+    const adRow = q('[data-ads]');
+    const adEls = [...el.querySelectorAll<HTMLElement>('[data-ad]')];
     const layers = Object.fromEntries(
-      ['hero', 'about', 'night', 'books', 'hi'].map((k) => [k, q(`[data-layer="${k}"]`)]),
+      ['hero', 'about', 'night', 'ads', 'books', 'hi'].map((k) => [k, q(`[data-layer="${k}"]`)]),
     ) as Record<string, HTMLElement>;
     const words = (id: string) => [...el.querySelectorAll<HTMLElement>(`#${id} .${s.w}`)];
     const aboutWords = words('flow-about');
@@ -193,7 +200,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
     const frame = () => {
       raf = requestAnimationFrame(frame);
       const a = partAt(ps, window.scrollY / vh);
-      const show: Record<string, number> = { hero: 0, about: 0, night: 0, books: 0, hi: 0 };
+      const show: Record<string, number> = { hero: 0, about: 0, night: 0, ads: 0, books: 0, hi: 0 };
       let dark = false;
       let handOn = 0;
       let zoom = 0;
@@ -228,7 +235,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
           break;
         case 'about':
           show.about = 1;
-          fill(aboutWords, a.t / 0.78); // full by three quarters, then held
+          fill(aboutWords, a.t / 0.6); // full by six tenths, then held to be read
           break;
         case 'toNight': {
           // The words go and a line stays behind; it sinks and becomes the floor.
@@ -253,10 +260,31 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
           drawNight(still ? 1 : clamp01(a.t / 0.6));
           break;
         }
+        case 'ads': {
+          // The count steps back and the ads come up one by one onto the floor.
+          // Where they do not fit side by side (a phone), the row pans as you scroll.
+          dark = true;
+          show.night = 1 - 0.8 * clamp01(a.t / 0.15);
+          drawNight(1);
+          show.ads = clamp01(a.t / 0.1);
+          handOn = 1;
+          hand.dataset.tone = 'night';
+          hand.style.top = '75vh';
+          hand.style.width = '84vw';
+          adEls.forEach((c, i) => {
+            const x = still ? 1 : clamp01((a.t - 0.05 - i * 0.08) / 0.15);
+            c.style.transform = `translateY(${(1 - x) * 40}px)`;
+            c.style.opacity = String(x);
+          });
+          const over = Math.max(0, adRow.scrollWidth - stage.clientWidth * 0.88);
+          adRow.style.transform = `translateX(${-over * ease(clamp01((a.t - 0.3) / 0.6))}px)`;
+          break;
+        }
         case 'toBooks': {
           // The floor narrows to one point of light, which rises and becomes the lamp.
           dark = true;
-          show.night = 1 - clamp01(a.t * 2.5);
+          show.night = 0.2 * (1 - clamp01(a.t * 2.5));
+          show.ads = 1 - clamp01(a.t * 2.5);
           handOn = 1;
           hand.dataset.tone = 'lamp';
           const w = 84 * (1 - ease(clamp01(a.t / 0.6)));
@@ -331,7 +359,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
       let u = 0;
       if (k === 'about') u = partStart(ps, 'about') + 0.99 * ps.find((p) => p.id === 'about')!.len;
       else if (k === 'night') u = partStart(ps, 'night') + 0.7 * ps.find((p) => p.id === 'night')!.len;
-      else if (k === 'books') u = partStart(ps, 'books') + ((cardsEls.indexOf(card!) + 0.5) / Math.max(1, books.length)) * books_.len;
+      else if (k === 'books') u = partStart(ps, 'books') + ((cardsEls.indexOf(card!) + 0.5) / Math.max(1, books.length)) * (books_.len - SHELF_HOLD);
       else if (k === 'hi') u = partStart(ps, 'hi') + 0.99 * ps.find((p) => p.id === 'hi')!.len;
       if (Math.abs(window.scrollY / vh - u) > 0.05 || layer.dataset.on !== 'true') window.scrollTo({ top: u * vh });
     };
@@ -343,7 +371,7 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
     const onKey = (e: KeyboardEvent) => {
       const a = partAt(ps, window.scrollY / vh);
       if (a.id !== 'books' || !books.length) return;
-      const step = (books_.len * vh) / books.length;
+      const step = ((books_.len - SHELF_HOLD) * vh) / books.length;
       if (e.key === 'ArrowRight') window.scrollBy({ top: step });
       else if (e.key === 'ArrowLeft') window.scrollBy({ top: -step });
       else return;
@@ -439,6 +467,15 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, books 
           <div className={s.grid} aria-hidden>
             {nights.map((n, i) => (
               <b key={i} data-cell data-k={n || 'ok'} />
+            ))}
+          </div>
+        </section>
+
+        <section className={`${s.layer} ${s.night}`} data-layer="ads" aria-label="Enhet Studio's ads">
+          <div className={s.adRow} data-ads>
+            {ads.map((ad) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={ad.src} data-ad src={ad.src} alt={ad.alt} width={ad.width} height={ad.height} loading="lazy" />
             ))}
           </div>
         </section>

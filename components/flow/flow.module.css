@@ -273,6 +273,37 @@
   text-underline-offset: 0.2em;
 }
 
+/* 04 the machine, continued: Enhet Studio's ads on the floor */
+.adRow {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 4px;
+}
+.adRow img {
+  flex: none;
+  height: min(56vh, 446px);
+  width: auto;
+  border-radius: 18px;
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.6);
+}
+:global(html.flow-js) .adRow {
+  position: absolute;
+  width: max-content; /* not squeezed by its left offset, so centring and panning measure the real row */
+  left: 6vw;
+  bottom: calc(25vh + 14px);
+  overflow: visible;
+  max-width: none;
+  padding: 0;
+}
+@media (min-width: 1100px) {
+  :global(html.flow-js) .adRow {
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+
 /* 05 the shelf */
 .lamp {
   position: absolute;

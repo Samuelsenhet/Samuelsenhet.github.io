@@ -2,7 +2,7 @@ import { projects } from '@/content/projects';
 import { profile } from '@/content/profile';
 import { bookLooks } from '@/content/library';
 import { readNights } from '@/lib/flow';
-import { Flow, type Token } from '@/components/flow/Flow';
+import { Flow, type FlowAd, type Token } from '@/components/flow/Flow';
 import nightsFile from '@/data/nights.json';
 
 /** The real app icons where there is one; a letter until there is. */
@@ -12,6 +12,31 @@ const appIcons: Token[] = [
   { icon: '/icon-hittegods.png', alt: 'Hittegods' },
   { letter: 'C', alt: 'Crava' },
   { letter: 'H', alt: 'HAND' },
+];
+
+/**
+ * Enhet Studio's three ads, as pictures of them on enhet-studio.github.io
+ * (captured at 2x from its own page; the text is in the alt).
+ */
+const ads: FlowAd[] = [
+  {
+    src: '/ads/skada.png',
+    width: 320,
+    height: 446,
+    alt: 'Ad: We built our machine to report nights like this. A morning plan from 20 December 2026: three rounds, 9.02 USD, nothing done, and the log said ok, stamped Delivered nothing. The next day the machine was changed so a night that delivers nothing says so. Enhet Studio. Built so you can check.',
+  },
+  {
+    src: '/ads/natter.png',
+    width: 320,
+    height: 369,
+    alt: 'Ad: Most AI demos show the one run that worked. We show every night. A grid of 37 nights: 6 failed, 7 skipped, 1 delivered. All of them are on the record. Enhet Studio. Built so you can check.',
+  },
+  {
+    src: '/ads/svar.png',
+    width: 320,
+    height: 412,
+    alt: 'Ad: For anyone who has to answer for what their AI built. Every change, every night: the night, the gate, proof, your yes. Nothing is merged, released or installed until a person says yes. Enhet Studio. Built so you can check.',
+  },
 ];
 
 const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -36,6 +61,7 @@ export default function Home() {
     ...(profile.email ? [' Email me at ', { link: profile.email, href: `mailto:${profile.email}`, pill: true }] : []),
     ...(profile.email && instagram ? [' or say hi on Instagram, '] : instagram ? [' Say hi on Instagram, '] : []),
     ...(instagram && profile.instagram ? [{ link: instagram, href: profile.instagram, em: true }] : []),
+    ...(profile.linkedin ? [instagram || profile.email ? ', or on ' : ' Find me on ', { link: 'LinkedIn', href: profile.linkedin, em: true }] : []),
     '.',
   ];
 
@@ -54,6 +80,7 @@ export default function Home() {
       ]}
       enhet={{ ...profile.enhetStudio, still: '/enhet-studio.jpg' }}
       nights={readNights(nightsFile.rutor)}
+      ads={ads}
       books={projects.map((p) => ({
         slug: p.slug,
         name: p.name,
