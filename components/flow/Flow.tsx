@@ -107,7 +107,11 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
             </div>
             <div className={s.head}>
               <p className={s.mono}>enhet studio · the machine works at night</p>
-              <div className={s.count}>{counts.total}</div>
+              <div className={s.count} aria-hidden>
+                {counts.total}
+              </div>
+              {/* The number above counts up as you scroll; this one is only heard. */}
+              {counts.total > 0 && <span className="sr-only">{counts.total}</span>}
               <p className={s.facts}>
                 {/* The sentence is the wall's legend: each count wears its windows' look. */}
                 {counts.total ? (

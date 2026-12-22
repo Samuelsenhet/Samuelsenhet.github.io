@@ -120,7 +120,7 @@ const motions = {
   contact({ $, enter }: Page) {
     const mail = $('.mail');
     if (!mail) return;
-    const letters = SplitText.create(mail, { type: 'chars', aria: 'none' }).chars;
+    const letters = SplitText.create(mail, { type: 'chars' }).chars;
     if (enter)
       gsap.from(letters, {
         y: -mail.offsetTop - 80,

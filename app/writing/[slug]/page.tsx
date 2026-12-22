@@ -56,7 +56,9 @@ export default async function Post({ params }: { params: Promise<Params> }) {
               ))}
             </p>
             <p className="kept">
-              <code>{rule.reference}</code>
+              {/* Written letter by letter, so it is said once, whole. */}
+              <span className="sr-only">{rule.reference}</span>
+              <code aria-hidden>{rule.reference}</code>
               <q lang="sv">{rule.verse}</q>
             </p>
             <p className="struck">

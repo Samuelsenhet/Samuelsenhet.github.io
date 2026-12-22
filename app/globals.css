@@ -1089,6 +1089,10 @@ html:has(.page.sheet) {
   color: #e6ecf3;
 }
 
+.rule :focus-visible {
+  outline-color: currentColor;
+}
+
 /* ---- Contact ---- */
 .mail {
   display: block;

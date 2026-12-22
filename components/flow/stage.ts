@@ -126,9 +126,15 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
       const books = $$('book');
       const n = books.length;
       const gap = phone ? 5 : 8;
-      const bookW = n ? Math.min(phone ? 46 : 84, (W * 0.86 - gap * (n - 1)) / n) : 0;
-      const bookH = Math.min(H * 0.33, 330);
-      const shelfX = (W - (n * bookW + gap * (n - 1))) / 2;
+      // On a phone held sideways the books stand beside the card, not under it.
+      const beside = !phone && H < 480;
+      if (beside) gsap.set($$('card'), { width: W * 0.4 });
+      const row = beside ? { x: W * 0.52, w: W * 0.42 } : { x: W * 0.07, w: W * 0.86 };
+      const bookW = n ? Math.min(phone ? 46 : 84, (row.w - gap * (n - 1)) / n) : 0;
+      // Never so tall that a book covers the links on a card; the open one stands a little higher.
+      const under = beside ? 0 : Math.max(0, ...$$('card').map((c) => c.getBoundingClientRect().bottom));
+      const bookH = Math.max(60, Math.min(H * 0.33, 330, (floorY - under - 28) / Math.max(1, ...tall)));
+      const shelfX = row.x + (row.w - (n * bookW + gap * (n - 1))) / 2;
       slots.forEach((e, i) => gsap.set(e, { left: shelfX + i * (bookW + gap), width: bookW, height: bookH * tall[i], top: floorY - bookH * tall[i] }));
       gsap.set($$('stamp'), { width: bookW * 0.64, height: bookW * 0.64, left: bookW * 0.18, bottom: bookW * 0.18, fontSize: bookW * 0.34 });
       gsap.set($$('spine'), { fontSize: Math.min(phone ? 15 : 20, bookW * 0.36), display: bookW < 20 ? 'none' : 'flex' });
@@ -394,6 +400,8 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowRight') jump(1);
     else if (e.key === 'ArrowLeft') jump(-1);
+    // The reader scrolls by key: let go, as for the wheel. Space on a button presses it instead.
+    else if (/^(Page|Home|End|Arrow)/.test(e.key) || (e.key === ' ' && !(e.target as Element).closest?.('button'))) run?.kill();
   }, on);
   for (const type of ['wheel', 'touchstart'] as const)
     window.addEventListener(type, (e) => {
@@ -434,7 +442,8 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
   let wait = 0;
   const again = () => build(tl ? window.scrollY / scrollMax() : 0);
   window.addEventListener('resize', () => {
-    if (window.innerWidth === W) return;
+    // The ruler is the small viewport: a phone's toolbar coming and going does not change it.
+    if (window.innerWidth === W && $('ruler').offsetHeight === H) return;
     clearTimeout(wait);
     wait = window.setTimeout(again, 150);
   }, on);

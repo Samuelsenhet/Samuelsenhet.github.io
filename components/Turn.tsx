@@ -13,6 +13,7 @@ let arrived: { path: string; back: boolean; y: number } | null = null;
 let landed: (() => void) | null = null;
 let turning = false;
 const kept = new Map<string, number>();
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** How the reader came to `path`. Only a page entered by a link plays its entrance: opened directly it is already painted, and would blink. */
 export const arrival = (path: string) => (arrived?.path === path ? arrived : null);
@@ -60,7 +61,7 @@ function turn(router: Router, from: string, to: string, pressed?: DOMRect) {
   });
   t.ready
     .then(() => {
-      if (!shape || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!shape || calm()) return;
       const out = shape[0].startsWith('inset');
       root.animate(
         { clipPath: back ? [shape[1], shape[0]] : shape },
@@ -121,7 +122,7 @@ export function PageLink({ href, ...rest }: { href: string } & Omit<React.Compon
       }}
       onNavigate={(e) => {
         e.preventDefault();
-        if (href === path) return window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (href === path) return window.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' });
         turn(router, path, href, pressed.current);
       }}
     />
