@@ -1,49 +1,28 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { profile } from '@/content/profile';
+import { PageLink } from './Turn';
 
 const links = [
-  { href: '/work/', label: 'Work' },
-  { href: '/writing/', label: 'Writing' },
+  { href: '/', label: 'Home' },
   { href: '/about/', label: 'About' },
+  { href: '/work/', label: 'Projects' },
+  { href: '/writing/', label: 'Writing' },
   { href: '/contact/', label: 'Contact' },
 ];
 
-/**
- * sen-3d-resume's credit line (styles.css .credit, MIT, Copyright (c) 2026
- * Sen Zheng), used as the navigation: centred at the top, small letterspaced
- * capitals, quiet until current. Each link keeps a 44px tap through `.tap`.
- *
- * The home page carries these links in its body instead, so there is no nav
- * there: it would sit on top of the 3D figure and the About.
- */
+/** The menu at the bottom of every page but home, which has its own (flow/Flow.tsx). */
 export function Nav() {
-  const pathname = usePathname() ?? '/';
-  if (pathname === '/') return null;
-
+  const path = usePathname();
+  if (path === '/') return null;
   return (
-    <header className="credit">
-      <Link href="/" className="credit-home tap">
-        {profile.name}
-      </Link>
-      <span className="credit-sep" aria-hidden />
-      <nav aria-label="Main">
-        <ul className="credit-links">
-          {links.map((l) => {
-            // /work/ stays current while reading a project under it.
-            const active = pathname === l.href || pathname.startsWith(l.href);
-            return (
-              <li key={l.href}>
-                <Link href={l.href} className="tap" aria-current={active ? 'page' : undefined}>
-                  {l.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-    </header>
+    <nav className={path === '/work/' ? 'nav dark' : 'nav'} aria-label="Pages">
+      {links.map((l) => (
+        // Projects stays current while reading one of them.
+        <PageLink key={l.href} href={l.href} aria-current={l.href !== '/' && path.startsWith(l.href) ? 'page' : undefined}>
+          {l.label}
+        </PageLink>
+      ))}
+    </nav>
   );
 }

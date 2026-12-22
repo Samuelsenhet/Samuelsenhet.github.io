@@ -1,7 +1,11 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
+import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { projects, projectBySlug } from '@/content/projects';
+import { bookLooks } from '@/content/library';
+import { AppIcon } from '@/components/AppIcon';
+import { Footer } from '@/components/Footer';
+import { Move } from '@/components/Move';
+import { Tome } from '@/components/Tome';
 
 type Params = { slug: string };
 
@@ -24,75 +28,69 @@ export async function generateMetadata({
   };
 }
 
+export async function generateViewport({ params }: { params: Promise<Params> }): Promise<Viewport> {
+  return { themeColor: bookLooks[(await params).slug]?.color };
+}
+
+/** The project's book, open: its cover in the cloth's colour, then paper. */
 export default async function ProjectPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
   const project = projectBySlug(slug);
   if (!project) notFound();
 
-  const tone = project.status === 'building' ? 'bg-brass' : 'bg-jade';
-  const i = projects.findIndex((p) => p.slug === project.slug);
-  const prev = projects[(i - 1 + projects.length) % projects.length];
-  const next = projects[(i + 1) % projects.length];
+  const n = projects.length;
+  const i = projects.indexOf(project);
+  const { color, ink } = bookLooks[slug];
 
-  // Software says whether its source is open, and says it from one field, so
-  // opening a project is a data edit rather than a copy edit.
-  const facts =
-    project.isSoftware === false
-      ? project.facts
+  const facts = [
+    ...project.facts,
+    ...(project.stack.length ? [{ term: 'Built with', value: project.stack.join(', ') }] : []),
+    // Software says whether its source is open, and says it from one field, so
+    // opening a project is a data edit rather than a copy edit.
+    ...(project.isSoftware === false
+      ? []
       : [
-          ...project.facts,
           project.repo
             ? { term: 'Source', value: project.repo.replace(/^https?:\/\/(www\.)?/, ''), href: project.repo }
             : { term: 'Source', value: 'Private' },
-        ];
+        ]),
+  ];
 
-  /* sen-3d-resume's work detail (ui/Works.tsx WorkDetail, MIT, Copyright (c)
-     2026 Sen Zheng) as a page of its own: a sheet with a banner, the head,
-     the words, the facts and a way out. Pictures come before the long text. */
   return (
-    <section className="detail">
-      <article className="sheet rv">
-        <Link href="/work/" className="sheet-close" aria-label="Back to all work">
-          <span aria-hidden>✕</span>
-        </Link>
-        <div className="banner" aria-hidden>
-          <span>{project.name}</span>
-        </div>
-        <div className="article">
-          <header className="article-head">
-            <h1 className="article-title">{project.name}</h1>
-            <p className="article-sub">
-              <span aria-hidden className={`inline-block size-1.5 translate-y-[-0.1em] rounded-full ${tone}`} />
+    <Move page="project" className="page sheet">
+      <article>
+        <header className={project.name.length > 24 ? 'cover long' : 'cover'} style={{ background: color, color: ink }}>
+          <div>
+            <AppIcon slug={slug} />
+            <h1 className="h" tabIndex={-1}>
+              {project.name}
+            </h1>
+            <p>
               {project.statusLabel}
-              {project.status === 'shipped' && <span className="tnum">· version {project.marker}</span>}
+              {project.status === 'shipped' && `, version ${project.marker}`}
             </p>
-            {project.stack.length > 0 && (
-              <ul className="badges">
-                {project.stack.map((t) => (
-                  <li key={t} className="badge">
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </header>
-
-          <p className="serif-lede">{project.summary}</p>
+          </div>
+        </header>
+        <div className="in">
+          <p className="summary">{project.summary}</p>
+          {project.link && (
+            <a className="btn" href={project.link.href} target="_blank" rel="noreferrer">
+              {project.link.label}
+            </a>
+          )}
 
           {project.shots && (
-            /* A set, so they stay a row rather than stacking into three
-               full-height phones; they scroll sideways on a narrow screen. */
-            <div className="shots">
+            /* A set, so they stay a row; they scroll sideways on a narrow screen. */
+            <div className="shots" tabIndex={0} role="group" aria-label="Screenshots">
               {project.shots.map((shot) => (
-                /* A static export with images.unoptimized, and these are
-                   already WebP at the size they render. */
+                // A static export with images.unoptimized, and these are already WebP at the size they render.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img key={shot.src} src={shot.src} alt={shot.alt} width={880} height={1907} loading="lazy" />
               ))}
             </div>
           )}
 
-          <div className="md">
+          <div className="txt">
             {project.body.map((paragraph, k) => (
               <p key={k}>{paragraph}</p>
             ))}
@@ -100,11 +98,11 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
           <dl className="facts">
             {facts.map((f) => (
-              <div key={f.term} className="foot-line">
-                <dt className="foot-label">{f.term}</dt>
+              <div key={f.term}>
+                <dt>{f.term}</dt>
                 <dd>
-                  {f.href ? (
-                    <a href={f.href} target="_blank" rel="noreferrer" className="tap">
+                  {'href' in f && f.href ? (
+                    <a href={f.href} target="_blank" rel="noreferrer">
                       {f.value}
                     </a>
                   ) : (
@@ -115,21 +113,15 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             ))}
           </dl>
 
-          {project.link && (
-            <a className="visit" href={project.link.href} target="_blank" rel="noreferrer">
-              {project.link.label} <span aria-hidden>↗</span>
-            </a>
+          {n > 1 && (
+            <nav className="pager" aria-label="More projects">
+              {n > 2 && <Tome project={projects[(i - 1 + n) % n]} note="Previous" />}
+              <Tome project={projects[(i + 1) % n]} note="Next" />
+            </nav>
           )}
+          <Footer />
         </div>
       </article>
-      <nav className="pager" aria-label="More work">
-        <Link href={`/work/${prev.slug}/`} className="tap">
-          ← {prev.name}
-        </Link>
-        <Link href={`/work/${next.slug}/`} className="tap">
-          {next.name} →
-        </Link>
-      </nav>
-    </section>
+    </Move>
   );
 }

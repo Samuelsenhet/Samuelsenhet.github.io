@@ -1,127 +1,77 @@
 /**
- * Checks for lib/flow.ts, the home page's scroll maths. Run with `npm run check`.
- * Each assert names the behaviour it pins.
+ * Checks for lib/flow.ts, the timing of the home page's story. Run with
+ * `npm run check`. Each assert names the behaviour it pins.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  bookAt,
-  ease,
-  nightCounts,
-  partAt,
-  parts,
-  readNights,
-  SECTIONS,
-  stops,
-  adPosition,
-  ADS_HOLD_UNTIL,
-  landingAt,
-  DONE_AT,
-  SHELF_HOLD,
-  partStart,
-  sectionStart,
-  totalLength,
-  wordFill,
-} from '../lib/flow.ts';
+import { apps } from '../content/apps.ts';
+import { fitNights, FLYERS, nextStop, nightCounts, readNights, sectionAt, SECTIONS, story, type StoryInput } from '../lib/flow.ts';
 
-// Every section the menu names has at least one part, in the menu's order.
-const ps = parts(7);
-assert.deepEqual([...new Set(ps.map((p) => p.section))], [...SECTIONS]);
+const now: StoryInput = { books: 7, nights: 37, merged: 1, ads: 3, adsInRow: true };
+const shapes: StoryInput[] = [now, { ...now, adsInRow: false }, { ...now, books: 0 }, { ...now, books: 1 }, { ...now, books: 30 }, { ...now, nights: 0, merged: 0 }, { ...now, nights: 1, merged: 0 }, { ...now, nights: 365, merged: 9 }, { ...now, ads: 0 }];
 
-// The shelf grows half a screen per book, never below one book or above twelve,
-// plus a hold on the last book so it does not hurry into say hi.
-const shelf = (n: number) => parts(n).find((p) => p.id === 'books')!.len;
-assert.equal(shelf(0), 0.5 + SHELF_HOLD);
-assert.equal(shelf(7), 3.5 + SHELF_HOLD);
-assert.equal(shelf(100), 6 + SHELF_HOLD);
-
-// About me is held before the machine, and the ads have their own part inside the machine.
-const len = (id: string) => ps.find((p) => p.id === id)!.len;
-assert.ok(len('about') >= 2.2, 'about is long enough to read before the machine');
-assert.equal(partAt(ps, partStart(ps, 'ads') + 0.01).section, 'the machine');
-assert.ok(partStart(ps, 'ads') > partStart(ps, 'night'));
-assert.ok(partStart(ps, 'ads') < partStart(ps, 'toBooks'));
-
-// Scroll maps to the part it is in and how far in; past the end stays at the end.
-assert.deepEqual(partAt(ps, 0), { index: 0, id: 'hero', t: 0, section: 'home' });
-assert.equal(partAt(ps, 0.3).t, 0.5);
-assert.equal(partAt(ps, 0.6).id, 'zoom');
-assert.equal(partAt(ps, -5).id, 'hero');
-const end = partAt(ps, totalLength(ps) + 10);
-assert.equal(end.id, 'hi');
-assert.equal(end.t, 1);
-
-// The menu jumps to where a section starts.
-assert.equal(sectionStart(ps, 'home'), 0);
-assert.ok(Math.abs(sectionStart(ps, 'enhet studio') - 1.8) < 1e-9);
-assert.equal(partAt(ps, sectionStart(ps, 'say hi') + 0.01).section, 'say hi');
-
-// Keyboard focus scrolls to the part a layer belongs to; a part's start is where partAt begins it.
-assert.equal(partStart(ps, 'hero'), 0);
-assert.equal(partAt(ps, partStart(ps, 'about') + 0.001).id, 'about');
-assert.equal(partAt(ps, partStart(ps, 'books') + 0.001).id, 'books');
-
-// The menu lands where a section is finished: about filled, the nights counted, say hi filled.
-assert.equal(landingAt(ps, 'home'), 0);
-assert.equal(partAt(ps, landingAt(ps, 'about me')).id, 'about');
-assert.ok(partAt(ps, landingAt(ps, 'about me')).t >= DONE_AT.about);
-assert.equal(partAt(ps, landingAt(ps, 'the machine')).id, 'night');
-assert.ok(partAt(ps, landingAt(ps, 'the machine')).t >= DONE_AT.night);
-assert.equal(partAt(ps, landingAt(ps, "things i've built")).id, 'books');
-assert.equal(bookAt(partAt(ps, landingAt(ps, "things i've built")).t, 7), 0);
-assert.equal(partAt(ps, landingAt(ps, 'say hi')).id, 'hi');
-assert.ok(partAt(ps, landingAt(ps, 'say hi')).t >= DONE_AT.hi);
-for (const sec of SECTIONS) assert.equal(partAt(ps, landingAt(ps, sec)).section, sec);
-
-// The menu stops once per section and once more for the ads, in order.
-const st = stops(ps);
-assert.equal(st.length, SECTIONS.length + 1);
-assert.ok(st.every((u, i) => i === 0 || u > st[i - 1]));
-assert.equal(st.filter((u) => partAt(ps, u).id === 'ads').length, 1);
-assert.ok(partAt(ps, st.find((u) => partAt(ps, u).id === 'ads')!).t <= ADS_HOLD_UNTIL);
-
-// One ad at a time where they do not fit: each is held, then slides to the next.
-assert.equal(adPosition(0, 3), 0);
-assert.equal(adPosition(ADS_HOLD_UNTIL, 3), 0);
-assert.equal(adPosition(1, 3), 2);
-let last = 0;
-for (let x = 0; x <= 1; x += 0.01) {
-  const pos = adPosition(x, 3);
-  assert.ok(pos >= last - 1e-9, 'never slides back');
-  last = pos;
+for (const s of shapes) {
+  const st = story(s);
+  const name = JSON.stringify(s);
+  // Every part the menu names is there, in order, and has somewhere to stop.
+  assert.deepEqual(st.marks.map((m) => m.section), [...SECTIONS], name);
+  assert.ok(st.marks.every((m, i) => i === 0 || m.t > st.marks[i - 1].t), `${name}: sections in order`);
+  assert.ok(st.stops.every((t, i) => i === 0 || t > st.stops[i - 1]), `${name}: stops in order`);
+  assert.deepEqual([...new Set(st.stops.map((t) => sectionAt(st, t)))], [...SECTIONS], `${name}: a stop in every section`);
+  // It ends: the last stop is say hi, inside the story, with nothing after it but a short hold.
+  assert.ok(st.length > st.stops.at(-1)! && st.length - st.stops.at(-1)! < 1, `${name}: ends after say hi`);
+  // One stop per book, and an empty shelf still has one.
+  assert.equal(st.shelf.length, Math.max(1, s.books), name);
+  assert.ok(st.shelf.every((t) => st.stops.includes(t)), `${name}: the menu stops at every book`);
+  // The menu and the ground turn dark and light together with the parts they belong to.
+  assert.ok(st.dark[0] < st.marks[3].t && st.dark[1] > st.shelf.at(-1)!, name);
 }
-assert.ok(Number.isInteger(adPosition(0.95, 3)), 'the last ad is held at the end');
-assert.equal(adPosition(0.5, 1), 0);
 
-// Ease starts at 0, ends at 1, passes the middle, and clamps outside.
-assert.equal(ease(0), 0);
-assert.equal(ease(1), 1);
-assert.equal(ease(0.5), 0.5);
-assert.equal(ease(2), 1);
+// The green night gets its own stop, and only when there is one.
+const stopsIn = (s: StoryInput, section: string) => story(s).stops.filter((t) => sectionAt(story(s), t) === section).length;
+assert.equal(stopsIn(now, 'the machine'), 3, 'the count, the green night, the ads');
+assert.equal(stopsIn({ ...now, merged: 0 }, 'the machine'), 2);
+assert.equal(stopsIn({ ...now, merged: 9 }, 'the machine'), 3, 'several merged nights are still one moment');
+// Ads that do not fit side by side are shown one at a time, each with its own stop.
+assert.equal(stopsIn({ ...now, adsInRow: false }, 'the machine'), 5);
 
-// Words fill in order: the first lights before the last, and all are lit at the end.
-assert.equal(wordFill(0, 10, 0), 0);
-assert.ok(wordFill(0, 10, 0.3) > wordFill(9, 10, 0.3));
-assert.equal(wordFill(9, 10, 1), 1);
+// About me is held to be read before it falls (Samuel, 2026-12-21: it went too fast).
+const st = story(now);
+assert.ok(st.at.fall - st.stops[2] >= 0.6, 'about me is held');
+// So did the last book (D-005): it stays open before say hi begins.
+assert.ok(st.at.lights - st.shelf.at(-1)! >= 0.5, 'the last book is held');
+assert.ok(story({ ...now, books: 100 }).length < 28, 'a full shelf does not make the page endless');
 
-// One book is open at a time, and an empty shelf opens none.
-assert.equal(bookAt(0, 7), 0);
-assert.equal(bookAt(0.999, 7), 6);
-assert.equal(bookAt(1, 7), 6);
-assert.equal(bookAt(0.5, 0), -1);
-// The last book is open for its own half screen and the hold: 7 books, 4 screens, the last from 3/4.
-assert.equal(bookAt(0.74, 7), 5);
-assert.equal(bookAt(0.76, 7), 6);
+// The arrows go to the next stop from wherever the reader is, and nowhere past the ends.
+assert.equal(nextStop([0, 2, 5], 0, 1), 2);
+assert.equal(nextStop([0, 2, 5], 2.01, 1), 5, 'standing on a stop is not going to it');
+assert.equal(nextStop([0, 2, 5], 1.99, -1), 0);
+assert.equal(nextStop([0, 2, 5], 3, -1), 2);
+assert.equal(nextStop([0, 2, 5], 5, 1), undefined);
+assert.equal(nextStop([0, 2, 5], 0, -1), undefined);
+
+// Every night gets a window of its own, inside the wall and never over the count.
+for (const [w, h, right, bottom] of [[343, 420, 390, 210], [1267, 620, 506, 420]]) {
+  const x0 = w * 0.07;
+  for (const n of [0, 1, 37, 365]) {
+    const f = fitNights(n, { x: x0, y: 50, w, h }, { right, bottom });
+    assert.equal(f.spots.length, n);
+    assert.equal(new Set(f.spots.map(String)).size, n, `${n} windows, none on top of another`);
+    for (const [x, y] of f.spots) {
+      assert.ok(x >= x0 - 1 && x + f.size <= x0 + w + 1 && y >= 49 && y + f.size <= 51 + h, `${n}: inside the wall`);
+      assert.ok(x >= right || y >= bottom, `${n}: not over the count`);
+    }
+    assert.ok(f.size <= 150);
+  }
+}
+
+// The timing makes room for as many apps as there are.
+assert.equal(apps.length, FLYERS);
 
 // Nights come from another site's file: unknown values are ordinary nights, a non-list is none.
 assert.deepEqual(readNights(['fel', 'x', null, 'mergad', 'hopp']), ['fel', '', '', 'mergad', 'hopp']);
 assert.deepEqual(readNights({ rutor: [] }), []);
-assert.deepEqual(nightCounts(readNights(['fel', 'hopp', '', 'mergad', 'fel'])), {
-  total: 5,
-  failed: 2,
-  skipped: 1,
-  merged: 1,
-});
+assert.deepEqual(nightCounts(readNights(['fel', 'hopp', '', 'mergad', 'fel'])), { total: 5, failed: 2, skipped: 1, merged: 1 });
 
 // The committed copy the build falls back on is readable.
 const committed = JSON.parse(readFileSync(new URL('../data/nights.json', import.meta.url), 'utf8'));

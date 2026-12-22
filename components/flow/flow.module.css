@@ -1,20 +1,12 @@
 /*
- * The home page's scene (Flow.tsx). Colours are the site's own tokens from
- * app/globals.css: the light set (--color-* in :root) for home, about and say
- * hi, the dark set (.dark) for the machine and the shelf. Written out here
- * because the site runs in .dark everywhere else.
+ * The home page's story (Flow.tsx). Light is the site's own ground; the
+ * machine and the shelf take the dark set, written out here (.dark in
+ * app/globals.css).
  *
  * Without html.flow-js (no JavaScript) every part is a plain section, one
- * after the other. With it, the stage is pinned and Flow.tsx drives it.
+ * after the other. With it the parts lie on one stage and stage.ts moves them.
  */
 .root {
-  --ground: #f1f4f7;
-  --raised: #ffffff;
-  --line: #d8e0e8;
-  --text: #101922;
-  --mid: #4a5a6b;
-  --dim: #5a6b7e;
-  --accent: #ffd9b3;
   --night: #0f1620;
   --night-raised: #161f2b;
   --night-line: #253345;
@@ -22,44 +14,36 @@
   --night-mid: #95a5b7;
   --night-jade: #57c79b;
   --night-brass: #c79b5a;
-  color: var(--text);
-  font-family: var(--font-sans);
 }
-/* The site's ring is the dark theme's light text; here it takes the part's own ink. */
-.root a:focus-visible {
+.root :is(a, button):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
-
 .stage {
-  background: var(--ground);
+  background: var(--color-ground);
 }
 .layer {
-  min-height: 100svh;
+  position: relative;
+  padding: 12vh 6vw;
+}
+.mono {
+  margin: 0;
+  font: 11px/1.5 var(--font-mono);
+  letter-spacing: 0.14em;
+  color: var(--color-dim);
+}
+
+/* ---- 01 home, 02 enhet studio ---- */
+.hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 10vh 6vw;
-  position: relative;
-}
-.mono {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: lowercase;
-  color: var(--dim);
-}
-
-/* 01 home */
-.hero {
-  justify-content: flex-start;
-  padding-top: 9vh;
-  perspective: 1400px;
+  padding: 9vh 0 0;
 }
 .heroText {
-  text-align: center;
   max-width: 640px;
+  padding: 0 5vw;
+  text-align: center;
 }
 .statement {
   margin: 14px 0 0;
@@ -69,21 +53,22 @@
   letter-spacing: -0.01em;
 }
 .laptop {
-  margin-top: 5vh;
   width: min(720px, 86vw);
+  margin-top: 5vh;
+  perspective: 1400px;
 }
 .lid {
-  background: var(--text);
-  border-radius: 14px 14px 4px 4px;
   padding: 2.2% 2.2% 3%;
+  border-radius: 14px 14px 4px 4px;
+  background: var(--color-text);
   box-shadow: 0 30px 60px -30px rgb(16 25 34 / 0.45);
 }
 .screen {
   position: relative;
-  aspect-ratio: 16 / 10;
-  background: #fbf9f4;
   overflow: hidden;
+  aspect-ratio: 16 / 10;
   border-radius: 3px;
+  background: #fbf9f4;
 }
 .screen img {
   display: block;
@@ -92,46 +77,49 @@
   object-fit: cover;
 }
 .screen iframe {
-  position: absolute;
-  left: 0;
-  top: 0;
   width: 1280px;
   height: 800px;
   border: 0;
-  transform-origin: 0 0;
   pointer-events: none;
-  background: #fbf9f4;
+}
+/* What an app leaves behind on the screen when it lifts off. */
+.hole {
+  position: absolute;
+  width: 4.05%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 24%;
+  background: #2b479f;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4);
+  opacity: 0;
 }
 .base {
   height: 14px;
   margin: 0 -6%;
-  background: linear-gradient(#c9d2dc, #a9b5c3);
   border-radius: 0 0 18px 18px;
-  position: relative;
+  background: linear-gradient(#c9d2dc, #a9b5c3);
 }
-.base::after {
-  content: '';
-  position: absolute;
-  left: 42%;
-  right: 42%;
-  top: 0;
-  height: 5px;
-  background: #97a4b3;
-  border-radius: 0 0 6px 6px;
+@media (max-width: 640px) {
+  .laptop {
+    width: 82vw;
+  }
 }
 
-/* 03 about me and 06 say hi: words that fill from pale to ink */
+/* ---- 03 about me, 06 say hi ---- */
+.sentence {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
 .fill {
-  max-width: min(980px, 88vw);
+  width: min(980px, 88vw);
   margin: 0;
-  font-size: clamp(26px, 4.1vw, 56px);
-  line-height: 1.22;
+  font-size: clamp(28px, 4.4vw, 62px);
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
-.w {
-  transition: opacity 0.15s;
-}
-.fill i {
+.fill em {
   font-family: var(--font-serif);
   font-style: normal;
   font-size: 1.08em;
@@ -139,412 +127,512 @@
 }
 .fill a {
   color: inherit;
-  text-underline-offset: 0.12em;
-}
-.fill a:not(.pill) {
   text-decoration: underline;
   text-decoration-thickness: 0.04em;
-  text-decoration-color: rgb(16 25 34 / 0.35);
+  text-underline-offset: 0.12em;
 }
-.fill a:not(.pill):hover {
-  text-decoration-color: currentColor;
+.slot {
+  display: inline-block;
+  width: 0.92em;
+  height: 0.92em;
+  margin: 0 0.07em;
+  vertical-align: -0.12em;
+  --icon: 0.92em;
 }
-.ico,
-.letter {
-  display: inline-flex;
-  width: 0.86em;
-  height: 0.86em;
-  border-radius: 0.22em;
-  vertical-align: middle;
-  margin: 0 0.12em;
-  box-shadow: 0 2px 6px rgb(16 25 34 / 0.18);
+.nw {
+  white-space: nowrap;
 }
-.ico {
-  object-fit: cover;
-}
-.letter {
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  background: var(--text);
-  color: var(--ground);
-}
-.letter small {
-  font-size: 0.5em;
-}
-.pill {
+.fill .pill {
+  display: inline-block;
+  padding: 0.25em 0.8em;
+  border: 1px solid var(--color-line);
+  border-radius: 99px;
+  background: var(--color-raised);
   font-family: var(--font-mono);
   font-size: 0.5em;
   letter-spacing: 0;
-  padding: 0.25em 0.8em;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--raised);
-  vertical-align: 0.12em;
   text-decoration: none;
-  overflow-wrap: anywhere;
+  vertical-align: 0.12em;
 }
-.pill:hover {
-  border-color: var(--text);
+.gather {
+  display: none;
 }
 .more {
   display: flex;
   flex-wrap: wrap;
   gap: 0 28px;
-  margin-top: 6vh;
-  max-width: min(980px, 88vw);
-  width: 100%;
-  font-family: var(--font-mono);
-  font-size: 13px;
-}
-.more a:hover {
-  color: var(--text);
+  width: min(980px, 88vw);
+  margin-top: 5vh;
+  font: 13px var(--font-mono);
 }
 .more a {
-  color: var(--mid);
-  min-height: 44px;
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
+  color: var(--color-mid);
+}
+.more a:hover {
+  color: var(--color-text);
 }
 
-/* 04 the machine */
-.night,
-.books {
+/* ---- 04 the machine ---- */
+.dark {
   background: var(--night);
   color: var(--night-text);
 }
-.night .mono,
-.books .mono {
+.dark .mono {
   color: var(--night-mid);
 }
-.nightHead {
-  align-self: flex-start;
+.night {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 32px;
+}
+.head {
+  width: min(420px, 88vw);
 }
 .count {
+  margin: 0.12em 0 0.14em -0.04em;
   font-family: var(--font-serif);
-  font-size: clamp(64px, 10vw, 140px);
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-size: clamp(96px, 19vw, 280px);
   font-variant-numeric: lining-nums tabular-nums;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
 }
 .facts {
-  margin: 14px 0 0;
-  font-size: 15px;
+  max-width: 340px;
+  margin: 0;
+  font-size: clamp(15px, 1.3vw, 18px);
   line-height: 1.45;
   color: var(--night-mid);
-  max-width: 340px;
 }
-.grid {
-  margin-top: 6vh;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap-reverse;
-  justify-content: center;
-  align-items: flex-end;
-}
-.grid b {
-  width: clamp(10px, 1.9vw, 22px);
-  height: clamp(10px, 1.9vw, 22px);
-  border-radius: 4px;
-  background: var(--night-raised);
-  border: 1px solid var(--night-line);
-}
-.grid b[data-k='mergad'] {
-  background: var(--night-jade);
-  border-color: var(--night-jade);
-}
-.grid b[data-k='fel'] {
-  background: transparent;
-  border-color: var(--night-brass);
-}
-.grid b[data-k='hopp'] {
-  background: transparent;
-  border-style: dashed;
-}
-/* The facts line is the grid's legend. */
-.kFel {
+.failed {
   color: var(--night-brass);
 }
-.kMerged {
-  color: var(--night-jade);
-}
-.kHopp {
+.skipped {
   text-decoration: underline dashed;
   text-underline-offset: 0.2em;
 }
-
-/* 04 the machine, continued: Enhet Studio's ads on the floor */
-.adRow {
-  display: flex;
-  gap: 20px;
-  overflow-x: auto;
-  max-width: 100%;
-  padding: 4px;
-}
-.adRow img {
-  flex: none;
-  /* Sized by whichever limit bites first, so even the widest ad fits a phone. */
-  width: auto;
-  height: auto;
-  max-height: min(56vh, 446px);
-  max-width: 84vw;
-  border-radius: 18px;
-  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.6);
-}
-:global(html.flow-js) .adRow {
-  position: absolute;
-  width: max-content; /* not squeezed by its left offset, so centring and panning measure the real row */
-  left: 6vw;
-  bottom: calc(25vh + 14px);
-  overflow: visible;
-  max-width: none;
-  padding: 0;
-}
-@media (min-width: 1100px) {
-  :global(html.flow-js) .adRow {
-    left: 50%;
-    translate: -50% 0;
+@media (max-width: 700px) {
+  .head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 18px;
+    align-items: center;
+  }
+  .head .mono {
+    grid-column: 1 / 3;
+  }
+  .count {
+    font-size: 104px;
+  }
+  .facts {
+    font-size: 14px;
   }
 }
-
-/* 05 the shelf */
-.lamp {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 60vw;
-  height: 70vh;
-  transform: translateX(-50%);
-  background: radial-gradient(ellipse at 50% 3vh, rgb(255 217 179 / 0.2), transparent 65%);
-  pointer-events: none;
-}
-.card {
-  align-self: flex-start;
-  max-width: min(460px, 86vw);
-  margin-bottom: 4vh;
-}
-.card h2 {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: clamp(40px, 5.4vw, 72px);
-  line-height: 1;
-  margin: 10px 0 12px;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.card p {
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--night-mid);
-  margin: 0 0 14px;
-}
-.links {
+.cells {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-.links a {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--night-text);
-  border: 1px solid var(--night-line);
-  border-radius: 99px;
-  padding: 0 14px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-.shelf {
-  display: flex;
   gap: 6px;
-  align-items: flex-end;
-  justify-content: center;
-  border-bottom: 1px solid var(--night-line);
 }
-.shelf b {
-  width: clamp(18px, 3vw, 34px);
-  border-radius: 3px 3px 0 0;
-  opacity: 0.55;
-  transition:
-    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.35s;
+.cell {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--night-line);
+  border-radius: 14%;
 }
-.shelf b[data-open='true'] {
-  transform: translateY(-24px);
-  opacity: 1;
+.cell i {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
 }
-.hint {
-  margin-top: 4vh;
+.cell[data-k='ok'] i {
+  background: linear-gradient(160deg, #ffe6cc, var(--color-accent) 60%, #eebd8c);
 }
-/* Arrow keys mean nothing on a touch screen. */
-@media (hover: none) {
-  .hint {
-    display: none;
-  }
+.cell[data-k='fel'] i {
+  border: 2px solid var(--night-brass);
+}
+.cell[data-k='hopp'] i {
+  border: 2px dashed var(--night-mid);
+}
+.cell[data-k='mergad'] i {
+  background: var(--night-jade);
+}
+.cells[data-small] i {
+  border-width: 1px;
+}
+.flood,
+.floor {
+  display: none;
+}
+.peak p {
+  max-width: 12ch;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(54px, 10vw, 150px);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  color: var(--night-jade);
+}
+/* Room for g and p inside each word's mask. */
+.peak p div {
+  margin-bottom: -0.12em;
+  padding-bottom: 0.12em;
+}
+.ads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.ads img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
 }
 
-.hand,
-.menu,
-.spacer {
+/* ---- 05 the shelf ---- */
+.lamp,
+.bulb,
+.hint,
+.books {
+  display: none;
+}
+.card + .card {
+  margin-top: 9vh;
+}
+.card h2 {
+  margin: 8px 0 12px;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(44px, 8vw, 112px);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.long h2 {
+  font-size: clamp(30px, 4vw, 56px);
+}
+.card p:not(.mono) {
+  max-width: 46ch;
+  margin: 0 0 14px;
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.45;
+  color: var(--night-mid);
+}
+.card a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  margin-right: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--night-line);
+  border-radius: 99px;
+  font: 12px var(--font-mono);
+  color: var(--night-text);
+}
+.card a:hover {
+  border-color: var(--night-mid);
+}
+
+.fly,
+.scroll,
+.ruler,
+.menu {
   display: none;
 }
 
-/* ---- Pinned: html.flow-js ---- */
+/* ==== On the stage: html.flow-js ==== */
 :global(html.flow-js) .stage {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
   z-index: 20;
-  overflow: hidden;
-  transition:
-    background 0.25s,
-    opacity 0.18s; /* the menu's cut; Flow.tsx CUT_MS */
+  height: 100vh;
+  height: 100lvh;
+  overflow: clip;
 }
-:global(html.flow-js) .stage[data-dark='true'] {
-  background: var(--night);
+/* Until everything is measured only home shows. */
+:global(html.flow-js) .root:not([data-ready]) :is(.about, .dark, .light, .fly) {
+  visibility: hidden;
 }
 :global(html.flow-js) .layer {
   position: absolute;
-  inset: 0;
-  min-height: 0;
-  opacity: 0;
-  pointer-events: none;
-  background: none;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100svh;
 }
-:global(html.flow-js) .layer[data-on='true'] {
-  pointer-events: auto;
+:global(html.flow-js) .sentence {
+  padding: 0;
 }
 :global(html.flow-js) .hero {
-  padding-top: 9vh;
+  z-index: 1;
 }
-:global(html.flow-js) .nightHead {
-  position: absolute;
-  left: 8vw;
-  top: 14vh;
-}
-:global(html.flow-js) .grid {
-  position: absolute;
-  left: 8vw;
-  right: 8vw;
-  bottom: 25vh;
-  margin: 0;
-}
-:global(html.flow-js) .card {
-  position: absolute;
-  left: 10vw;
-  top: 16vh;
-}
-/* Without JavaScript every book's card is listed; with it, one is open at a time. */
-:global(html.flow-js) .card[data-open='false'] {
-  display: none;
-}
-:global(html.flow-js) .shelf {
-  position: absolute;
-  left: 10vw;
-  right: 10vw;
-  bottom: 25vh;
-}
-:global(html.flow-js) .hint {
-  position: absolute;
-  left: 10vw;
-  right: 10vw;
-  bottom: 10vh;
-}
-:global(html.flow-js) .hand {
-  display: block;
-  position: absolute;
-  left: 50%;
-  height: 1px;
-  transform: translateX(-50%);
-  border-radius: 3px;
-  opacity: 0;
-  pointer-events: none;
-  background: var(--line);
-}
-:global(html.flow-js) .hand[data-tone='light'],
-:global(html.flow-js) .hand[data-tone='night'] {
-  background: var(--dim);
-}
-:global(html.flow-js) .hand[data-tone='lamp'] {
-  background: var(--accent);
-  box-shadow: 0 0 12px 2px rgb(255 217 179 / 0.6);
-}
-:global(html.flow-js) .spacer {
-  display: block;
-}
-:global(html.flow-js) .menu {
-  position: fixed;
-  right: 18px;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  background: rgb(255 255 255 / 0.9);
-  box-shadow: 0 6px 20px -8px rgb(16 25 34 / 0.25);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  padding: 5px;
-  color: var(--text);
-}
-.menu button {
-  all: unset;
-  cursor: pointer;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-}
-.menu button:hover {
-  background: var(--line);
-}
-.menu button:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
-.menu span {
-  padding: 0 6px;
-  white-space: nowrap;
-  min-width: 19ch;
-  text-align: center;
-}
-/* Dark glass on the dark parts. */
-:global(html.flow-js) .stage[data-dark='true'] ~ .menu {
-  background: rgb(22 31 43 / 0.72);
-  border-color: var(--night-line);
-  color: var(--night-text);
-}
-:global(html.flow-js) .stage[data-dark='true'] ~ .menu button:hover {
-  background: var(--night-line);
-}
-:global(html.flow-js) .stage[data-dark='true'] ~ .menu button:focus-visible {
-  outline-color: var(--night-text);
-}
-/* On a phone the computer sits in the middle of the screen, not at the top. */
 @media (max-width: 640px) {
   :global(html.flow-js) .hero {
     justify-content: center;
     padding-top: 0;
   }
-  .laptop {
-    width: 82vw;
+}
+:global(html.flow-js) :is(.laptop, .tilt, .flyer, .flood, .ads img) {
+  will-change: transform;
+}
+/* A flyer lands here instead; the name stays for a screen reader. */
+:global(html.flow-js) .slot > * {
+  opacity: 0;
+}
+:global(html.flow-js) :is(.dark, .light) {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  pointer-events: none;
+}
+:global(html.flow-js) .light {
+  z-index: 3;
+  background: var(--color-ground);
+}
+:global(html.flow-js) :is(.root[data-dark] .dark, .light[data-on]) {
+  pointer-events: auto;
+}
+:global(html.flow-js) .gather {
+  display: flex;
+  gap: 10px;
+  width: min(980px, 88vw);
+  margin-bottom: 22px;
+}
+.gather b {
+  width: 44px;
+  height: 44px;
+}
+
+:global(html.flow-js) .night {
+  display: block;
+}
+:global(html.flow-js) .cells {
+  display: block;
+}
+:global(html.flow-js) .cell {
+  position: absolute;
+}
+:global(html.flow-js) .cell i {
+  opacity: 0;
+}
+:global(html.flow-js) .head {
+  position: absolute;
+  left: 6vw;
+  top: 7vh;
+}
+:global(html.flow-js) .floor {
+  display: block;
+  position: absolute;
+  right: 8vw;
+  left: 8vw;
+  height: 1px;
+  background: var(--color-dim);
+}
+:global(html.flow-js) .flood {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: var(--night-jade);
+}
+:global(html.flow-js) .peak {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7vw 12vh;
+  pointer-events: none;
+}
+:global(html.flow-js) .peak p {
+  color: var(--night);
+  text-align: center;
+}
+:global(html.flow-js) .ads {
+  display: block;
+}
+:global(html.flow-js) .ads img {
+  position: absolute;
+  max-width: none;
+}
+
+:global(html.flow-js) .shelf {
+  padding: 0;
+}
+.shelf[data-away] {
+  pointer-events: none;
+}
+:global(html.flow-js) .lamp {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(900px, 120vw);
+  height: 75vh;
+  translate: -50% 0;
+  background: radial-gradient(ellipse at 50% 2vh, rgb(255 217 179 / 0.26), transparent 65%);
+}
+:global(html.flow-js) .bulb {
+  display: block;
+  position: absolute;
+  top: 22px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 14px 3px rgb(255 217 179 / 0.6);
+}
+:global(html.flow-js) .card {
+  position: absolute;
+  top: 9vh;
+  left: 8vw;
+  width: min(620px, 84vw);
+  margin: 0;
+}
+/* Clipped only downward: the books rise from behind the shelf, and can be thrown freely above it. */
+:global(html.flow-js) .books {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  clip-path: inset(-100vh -100vw 0 -100vw);
+  pointer-events: none;
+}
+.slotted {
+  position: absolute;
+}
+.book {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px 4px 0 0;
+  box-shadow:
+    inset 6px 0 10px -6px rgb(255 255 255 / 0.25),
+    inset -8px 0 12px -8px rgb(0 0 0 / 0.5);
+  cursor: grab;
+  transform-origin: 50% 100%;
+  touch-action: pan-y;
+}
+.shelf:not([data-away]) .book {
+  pointer-events: auto;
+}
+.spine {
+  position: absolute;
+  inset: 12px 0 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+.stamp {
+  position: absolute;
+  --icon: 100%;
+  opacity: 0;
+}
+:global(html.flow-js) .hint {
+  display: block;
+  position: absolute;
+  right: 8vw;
+  left: 8vw;
+  text-align: center;
+}
+/* There is no room to pull a book far on a phone, and nothing to say it over. */
+@media (max-width: 700px) {
+  :global(html.flow-js) .hint {
+    display: none;
   }
+}
+
+/* The apps that travel. */
+:global(html.flow-js) .fly {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+  box-shadow: 0 6px 18px rgb(16 25 34 / 0.28);
+  font-size: 52px;
+  --icon: 96px;
+}
+/* A letter's tile is as dark as the night behind it: a thin edge keeps it an icon. */
+.flyer :global(.app-icon):not(:has(img)) {
+  box-shadow: inset 0 0 0 2px #253345;
+}
+
+:global(html.flow-js) .scroll {
+  display: block;
+}
+/* The screen's height with the phone's toolbars showing. */
+:global(html.flow-js) .ruler {
+  display: block;
+  position: fixed;
+  top: 0;
+  width: 0;
+  height: 100vh;
+  height: 100svh;
+  visibility: hidden;
+}
+
+.menu {
+  position: fixed;
+  right: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 30;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--color-line);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 6px 20px -8px rgb(16 25 34 / 0.25);
+  font: 12px var(--font-mono);
+  transition:
+    background 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+:global(html.flow-js) .menu {
+  display: flex;
+}
+.menu button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 18px;
+  cursor: pointer;
+}
+.menu button:hover {
+  background: rgb(128 145 165 / 0.25);
+}
+.where {
+  min-width: 19ch;
+  text-align: center;
+  white-space: nowrap;
+}
+.root[data-dark] .menu {
+  border-color: var(--night-line);
+  background: rgb(22 31 43 / 0.86);
+  color: var(--night-text);
 }
 @media (max-width: 600px) {
-  :global(html.flow-js) .menu {
+  .menu {
     right: 50%;
-    transform: translateX(50%);
+    translate: 50% 0;
   }
-}
-/* The site's own footer and grain belong to the other pages; the frame (Chrome.tsx) is not drawn here. */
-:global(html.flow-js) :global(.site-foot),
-:global(html.flow-js) :global(.grain) {
-  display: none;
 }

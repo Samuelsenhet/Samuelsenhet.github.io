@@ -16,6 +16,12 @@ export type Post = {
    * noticing. It is the sentence that stops the piece overclaiming.
    */
   note?: string;
+  /**
+   * The rule the piece rests on, played where the markdown has its first
+   * quotation, which it replaces. One step at a time: `reference` is written,
+   * `verse` is put in its place, and the same verse without a reference is struck.
+   */
+  rule?: { steps: [string, string, string]; reference: string; verse: string; note: string };
 };
 
 export const posts: Post[] = [
@@ -27,6 +33,12 @@ export const posts: Post[] = [
     date: '2026-09-15',
     project: 'Bibelrösten',
     note: 'In development. The verification layer described here was built in August 2026 and has a test suite around it. Nothing is shipped to anyone yet, and the measurements are my own, from the build.',
+    rule: {
+      steps: ['The model writes a reference.', 'The server looks it up and inserts the verified text.', 'The model never holds the quote.'],
+      reference: '{1 Mos 1:1}',
+      verse: 'I begynnelsen skapade Gud himmel och jord.',
+      note: 'Had the model written that same sentence without a brace, the guard would have struck it.',
+    },
   },
 ];
 
