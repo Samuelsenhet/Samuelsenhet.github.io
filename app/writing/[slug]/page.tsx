@@ -1,8 +1,11 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
+import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { marked } from 'marked';
-import { posts, postBySlug, postBody } from '@/content/writing';
+import { projects } from '@/content/projects';
+import { posts, postBySlug } from '@/content/writing';
+import { aroundQuote, month, postHtml } from '@/lib/post';
+import { Footer } from '@/components/Footer';
+import { Move } from '@/components/Move';
+import { PageLink } from '@/components/Turn';
 
 type Params = { slug: string };
 
@@ -21,46 +24,56 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   };
 }
 
-const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+export const viewport: Viewport = { themeColor: '#ffffff' };
 
 export default async function Post({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
   const post = postBySlug(slug);
   if (!post) notFound();
 
-  // The markdown file already opens with the title and standfirst, which the
-  // page renders itself, so drop everything above the first rule.
-  const raw = postBody(slug);
-  const body = raw.slice(raw.indexOf('\n---\n') + 5);
-  const html = await marked.parse(body, { gfm: true, async: true });
+  const { rule } = post;
+  const [before, after] = rule ? aroundQuote(slug) : [postHtml(slug), ''];
+  const project = projects.find((p) => p.name === post.project);
 
   return (
-    <section className="detail">
-      <article className="sheet rv">
-        <Link href="/writing/" className="sheet-close" aria-label="Back to writing">
-          <span aria-hidden>✕</span>
-        </Link>
-        <div className="banner" aria-hidden>
-          <span>{post.title}</span>
-        </div>
-        <div className="article">
-          <header className="article-head">
-            <h1 className="article-title">{post.title}</h1>
-            <p className="article-sub">
-              <span className="tnum">{month.format(new Date(post.date))}</span>
-              {post.project && <span>· {post.project}</span>}
+    <Move page="article" className="page sheet">
+      <article className="in art">
+        <h1 className="h" tabIndex={-1}>
+          {post.title}
+        </h1>
+        <p className="when">
+          {month(post.date)}
+          {post.project && <>, from {project ? <PageLink href={`/work/${project.slug}/`}>{project.name}</PageLink> : post.project}</>}
+        </p>
+        <p className="lead">{post.standfirst}</p>
+        {post.note && <p className="note">{post.note}</p>}
+        <div className="md" dangerouslySetInnerHTML={{ __html: before }} />
+        {rule && (
+          <figure className="rule">
+            <p className="cap">
+              {rule.steps.map((step) => (
+                <span key={step}>{step} </span>
+              ))}
             </p>
-          </header>
-          <p className="serif-lede">{post.standfirst}</p>
-          {post.note && <p className="note">{post.note}</p>}
-          <div className="md" dangerouslySetInnerHTML={{ __html: html }} />
-        </div>
+            <p className="kept">
+              {/* Written letter by letter, so it is said once, whole. */}
+              <span className="sr-only">{rule.reference}</span>
+              <code aria-hidden>{rule.reference}</code>
+              <q lang="sv">{rule.verse}</q>
+            </p>
+            <p className="struck">
+              <q lang="sv">{rule.verse}</q>
+            </p>
+            <figcaption>{rule.note}</figcaption>
+            {/* Shown by Move once there is something to play. */}
+            <button type="button" className="btn" hidden>
+              Play again
+            </button>
+          </figure>
+        )}
+        {after && <div className="md" dangerouslySetInnerHTML={{ __html: after }} />}
+        <Footer />
       </article>
-      <nav className="pager" aria-label="Writing">
-        <Link href="/writing/" className="tap">
-          ← All writing
-        </Link>
-      </nav>
-    </section>
+    </Move>
   );
 }

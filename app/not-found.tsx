@@ -1,17 +1,19 @@
-import Link from 'next/link';
-import { PageHead } from '@/components/PageHead';
+import { Footer } from '@/components/Footer';
+import { PageLink } from '@/components/Turn';
 
 export default function NotFound() {
   return (
-    <section className="page">
-      <PageHead kicker="404" title="This page does not exist">
-        <p>The link is wrong or the page has moved. The work is all reachable from one place.</p>
-      </PageHead>
-      <p className="rv">
-        <Link href="/work/" className="visit">
-          Go to the work <span aria-hidden>↗</span>
-        </Link>
-      </p>
-    </section>
+    <div className="page">
+      <div className="in">
+        <h1 className="h" tabIndex={-1}>
+          This page does not exist
+        </h1>
+        <p className="lead">The link is wrong or the page has moved. The work is all reachable from one place.</p>
+        <PageLink href="/work/" className="btn">
+          Go to the work
+        </PageLink>
+        <Footer />
+      </div>
+    </div>
   );
 }

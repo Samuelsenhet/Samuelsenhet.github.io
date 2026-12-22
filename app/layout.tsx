@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from 'next';
-import { Cormorant_Upright, Familjen_Grotesk, IBM_Plex_Mono, Mansalva } from 'next/font/google';
+import { Cormorant_Upright, Familjen_Grotesk, IBM_Plex_Mono } from 'next/font/google';
 import { profile } from '@/content/profile';
 import { Nav } from '@/components/Nav';
-import { Chrome } from '@/components/Chrome';
-import { Reveal } from '@/components/Reveal';
-import { Footer } from '@/components/Footer';
+import { Turn } from '@/components/Turn';
 import './globals.css';
 
 const familjen = Familjen_Grotesk({
@@ -13,18 +11,10 @@ const familjen = Familjen_Grotesk({
   display: 'swap',
 });
 
-/* sen-3d-resume's two display faces: Cormorant Upright for headings, Mansalva for the one hand-written title. */
 const cormorant = Cormorant_Upright({
   subsets: ['latin'],
   weight: ['500', '600'],
   variable: '--font-cormorant',
-  display: 'swap',
-});
-
-const mansalva = Mansalva({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-mansalva',
   display: 'swap',
 });
 
@@ -59,35 +49,28 @@ export const metadata: Metadata = {
   alternates: { canonical: './' },
 };
 
-/* One theme: the site is dark only since the 3D home page (D-002). */
+/* Light, as most of the site is. The project list and each project set their own. */
 export const viewport: Viewport = {
-  themeColor: '#0f1620',
+  themeColor: '#f1f4f7',
 };
 
 /**
- * Arms the scroll entrance before first paint, so nothing visibly appears and
- * then hides. If the script that reveals things never runs, the class comes
- * off again after four seconds and the page stays readable.
+ * Before first paint: pins the home page's story (flow/stage.ts), and sets the
+ * About page's list where its motion begins, so neither is seen to change. If
+ * the page's own script never runs, the class comes off again after four
+ * seconds and everything is readable.
  */
-const revealScript = `(function(){if(!('IntersectionObserver' in window))return;var d=document.documentElement;d.classList.add('reveal');setTimeout(function(){if(!window.__reveal)d.classList.remove('reveal')},4000)})()`;
-
-/**
- * Pins the home page's scroll story before first paint (Flow.tsx), so its
- * plain stacked sections never flash. If the story's script never runs, the
- * class comes off again after four seconds and the sections are readable.
- */
-const flowScript = `(function(){if(location.pathname!=='/')return;var d=document.documentElement;d.classList.add('flow-js');setTimeout(function(){if(!window.__flow)d.classList.remove('flow-js')},4000)})()`;
+const armScript = `(function(){var p=location.pathname,d=document.documentElement.classList,c=p==='/'?'flow-js':p==='/about/'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'about-js':'';if(!c)return;d.add(c);setTimeout(function(){if(!window.__flow)d.remove(c)},4000)})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`dark ${familjen.variable} ${plexMono.variable} ${cormorant.variable} ${mansalva.variable}`}
+      className={`${familjen.variable} ${plexMono.variable} ${cormorant.variable}`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: revealScript }} />
-        <script dangerouslySetInnerHTML={{ __html: flowScript }} />
+        <script dangerouslySetInnerHTML={{ __html: armScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -103,21 +86,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="min-h-dvh flex flex-col">
+      <body>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-raised focus:text-text focus:px-4 focus:py-2"
         >
           Skip to content
         </a>
-        <div className="grain" aria-hidden />
-        <Chrome />
+        <main id="main">{children}</main>
         <Nav />
-        <main id="main" className="relative z-10 flex-1">
-          {children}
-        </main>
-        <Footer />
-        <Reveal />
+        <Turn />
       </body>
     </html>
   );
