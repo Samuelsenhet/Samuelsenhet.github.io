@@ -3,7 +3,10 @@
 A step-by-step account of how [samuelsenhet.github.io](https://samuelsenhet.github.io) was
 built: what inspired it, which tools were used, what was installed, and what was tried and
 dropped on the way. Written so someone else can build something similar. The reasoning behind
-each larger choice is in [DECISIONS.md](DECISIONS.md) (D-001 to D-003).
+each larger choice is in [DECISIONS.md](DECISIONS.md) (D-001 to D-006).
+
+Steps 3 to 5 tell how the 3D home page was made. It has since been replaced (step 8), and
+its code, model and fonts are no longer in the repository.
 
 ## Inspiration
 
@@ -20,8 +23,9 @@ each larger choice is in [DECISIONS.md](DECISIONS.md) (D-001 to D-003).
 | Writing the code | [Claude Code](https://claude.com/claude-code), working in this repository |
 | Site | [Next.js](https://nextjs.org) 16 (App Router, `output: 'export'`), React 19, TypeScript, Tailwind CSS 4 |
 | 3D in the browser | [three.js](https://threejs.org) 0.169 (`GLTFLoader`, `RoomEnvironment`) and [postprocessing](https://github.com/pmndrs/postprocessing) 6.39.1 (depth of field, bloom, SMAA) |
+| Motion | [GSAP](https://gsap.com) 3.15.1 with ScrollTrigger, SplitText, Draggable and InertiaPlugin |
 | Writing pages | `marked`, for the Markdown in `content/writing/` |
-| Fonts | Google Fonts through `next/font`: [Familjen Grotesk](https://fonts.google.com/specimen/Familjen+Grotesk), [Cormorant Upright](https://fonts.google.com/specimen/Cormorant+Upright), [Mansalva](https://fonts.google.com/specimen/Mansalva), [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) |
+| Fonts | Google Fonts through `next/font`: [Familjen Grotesk](https://fonts.google.com/specimen/Familjen+Grotesk), [Cormorant Upright](https://fonts.google.com/specimen/Cormorant+Upright), [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) |
 | The stylized picture | [ChatGPT](https://chatgpt.com) image generation, with `/claymation` on the photo |
 | The figure | [Hyper3D Rodin](https://hyper3d.ai) through its CLI ([DeemosTech/hyper3d-cli](https://github.com/DeemosTech/hyper3d-cli)), then [Blender](https://www.blender.org) 4.5 driven from Claude Code with [mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) |
 | Checking on devices | [Playwright](https://playwright.dev) with headless Chromium, screenshots at phone, iPad and desktop sizes |
@@ -140,9 +144,24 @@ Each change goes on its own branch and pull request, is merged to `main`, and th
 workflow deploys it within a couple of minutes. Decisions that change direction are added
 to `docs/DECISIONS.md` (append-only), with the alternatives that were rejected and why.
 
+### 8. One scroll story, and one world behind it (D-004 to D-006)
+
+- The home page became a story told by scrolling: into the computer's screen, out through
+  the text about me, the nights, the shelf and the last words. `components/flow/Flow.tsx` is
+  the finished page as the server renders it; `components/flow/stage.ts` pins it and plays it
+  with GSAP. When everything happens is plain arithmetic in `lib/flow.ts`, which
+  `npm run check` tests without a browser.
+- The other pages share the ground, the type and one menu. Their motion is in
+  `components/Move.tsx`, a few lines for each page, always added on top of finished markup:
+  without JavaScript, or with reduced motion, the page is simply there.
+- `components/Turn.tsx` changes pages with the browser's own view transitions: a page opens
+  out of the book, the sheet or the spot that was pressed, and Escape closes it again. A
+  browser without them just changes page.
+
 ## Credits and licences
 
 - This repository is MIT (`LICENSE`).
-- Code ported from sen-3d-resume keeps its MIT notice in the files where it is used.
+- GSAP is free to use under its own [standard licence](https://gsap.com/standard-license), which is not MIT.
+- The code ported from sen-3d-resume (MIT) is no longer here; it is in the git history with its notice.
 - Carollia's guide has no licence; only the idea was used.
-- The figure is the owner's likeness. Please do not reuse it.
+- The figure in the git history is the owner's likeness. Please do not reuse it.

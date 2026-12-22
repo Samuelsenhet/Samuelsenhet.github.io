@@ -74,6 +74,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
 
   const build = (keep: number) => {
     drags.forEach((d) => d.kill());
+    if (tl) gsap.killTweensOf(tl);
     ctx?.revert();
     root.removeAttribute('data-ready');
     lit.nights = 0;
@@ -332,7 +333,9 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
         lift(y);
       };
       $('scroll').style.height = `${plan.length * H + LH}px`;
-      ScrollTrigger.create(still.matches ? { start: 0, end: 'max', onUpdate: cut, onRefresh: cut } : { animation: line, start: 0, end: 'max', scrub: MOTION.SCRUB_SMOOTH_S });
+      // Not ScrollTrigger's own scrub: on a slow machine in Safari it could start over from the first frame. This always sets out from where the story stands.
+      const follow = (self: ScrollTrigger) => gsap.to(line, { totalProgress: self.progress, duration: MOTION.SCRUB_SMOOTH_S, ease: 'expo', overwrite: true });
+      ScrollTrigger.create({ start: 0, end: 'max', ...(still.matches ? { onUpdate: cut, onRefresh: cut } : { onUpdate: follow }) });
     }, root);
 
     root.setAttribute('data-ready', '');
@@ -341,7 +344,10 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     ScrollTrigger.refresh();
     ScrollTrigger.update();
     // Stand where the reader is at once, rather than playing up to it.
-    ScrollTrigger.getAll().forEach((t) => t.getTween?.()?.progress(1));
+    if (!still.matches) {
+      gsap.killTweensOf(tl!);
+      tl!.totalProgress(keep);
+    }
     ui();
   };
 
@@ -445,6 +451,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     clearTimeout(wait);
     run?.kill();
     drags.forEach((d) => d.kill());
+    if (tl) gsap.killTweensOf(tl);
     ctx?.revert();
     root.removeAttribute('data-ready');
     html.classList.remove('flow-js');
