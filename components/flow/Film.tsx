@@ -27,13 +27,23 @@ export function Film() {
   };
 
   useEffect(() => {
-    paused.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const calm = () => {
+      if (!still.matches) return;
+      paused.current = true;
+      video.current?.pause();
+    };
+    calm();
+    still.addEventListener('change', calm);
     const seen = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) video.current?.pause();
       else if (!paused.current) play();
     });
     seen.observe(video.current!);
-    return () => seen.disconnect();
+    return () => {
+      seen.disconnect();
+      still.removeEventListener('change', calm);
+    };
   }, []);
 
   return (
