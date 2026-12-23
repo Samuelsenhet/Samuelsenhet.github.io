@@ -80,6 +80,31 @@ export function Flow({ title, live, about, hi, more, nights, till, ads, books }:
           <Film />
         </section>
 
+        <section className={`${s.layer} ${s.label}`} aria-label="Enhet Studio">
+          <div className={s.pitch}>
+            <h2>
+              {/* Enhet Studio's mark, from its own page. */}
+              <svg viewBox="6 5 23 23" aria-hidden>
+                <path d="M9 21c-1-9 5-14 12-13 5 1 6 7 3 12-2 4-8 5-12 3-2-1-3-1-3-2z" fill="#0b0b0c" />
+                <circle cx="17.5" cy="13.5" r="1.5" fill="#fbf9f4" />
+                <circle cx="23" cy="13" r="1.5" fill="#fbf9f4" />
+              </svg>
+              Enhet Studio
+            </h2>
+            <p>
+              Everyone builds <em>fast</em> with AI. We build so you can <em>check.</em>
+            </p>
+            <p>The label I run. It builds, owns and runs its own products, with a machine that works at night.</p>
+          </div>
+          <div className={s.handset}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/phones/enhet-studio.webp" alt="Enhet Studio's phone, with the apps, the proof and the machine's nights on its home screen" width={1042} height={2187} />
+            {apps.map(({ slug, on: [x, y, w] }) => (
+              <i key={slug} className={s.hole} data-small={w < 0.1 || undefined} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%` }} />
+            ))}
+          </div>
+        </section>
+
         <section className={`${s.layer} ${s.sentence} ${s.about}`} aria-label="About me">
           <p className={s.fill}>
             {about.before}{' '}
