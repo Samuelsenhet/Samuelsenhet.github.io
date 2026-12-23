@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/writing',
     '/about',
     '/contact',
+    '/security',
     ...projects.map((p) => `/work/${p.slug}`),
     ...posts.map((p) => `/writing/${p.slug}`),
   ];

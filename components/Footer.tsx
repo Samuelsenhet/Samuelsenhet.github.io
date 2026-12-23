@@ -7,6 +7,7 @@ export function Footer() {
       <a href={profile.github} rel="me noreferrer" target="_blank">
         github.com/{profile.handle}
       </a>
+      <a href="/security/">Security</a>
     </footer>
   );
 }

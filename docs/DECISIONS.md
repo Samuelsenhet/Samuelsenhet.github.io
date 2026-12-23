@@ -64,3 +64,11 @@ Append-only. A revisited decision is a new entry that replaces an old one.
 **Alternatives** The whole phone as the link (nothing says so); a row on the contact page (not where the question comes up); leaving the button out until then.
 **Reason** One button under the sentence, `Visit Enhet Studio`. It shows only when `profile.enhetStudio` has an address, as the rows on the contact page do. It can be pressed only while part 02 shows, and reaching it with the keyboard brings part 02 up.
 **Tradeoffs** Code that nobody sees yet. This repository is public, so the address stays out of it, this file included, until the day it is switched on.
+
+## D-010 - A `/security` page states a working rule, not a result
+
+**Date** 2026-12-23
+**Context** Samuel compared the system against ads for Vanta and oaiz (SOC 2, ISO 27001, a booked penetration test) and asked whether the system does the same. It mostly does not: no certification, no outside audit, no booked test exist. He asked for a page that says so plainly rather than overclaiming.
+**Alternatives** Publishing the real pass/fail counts from the private `laget` audit catalogue: rejected, most of it is unverified and it would point at known gaps. Writing "in progress" on the certifications, as one of the compared sites does: rejected, since no such work has started.
+**Reason** The page describes what gets checked before a product ships (access, deletion, secrets) as a rule, and states plainly what is missing (no ISO 27001/SOC 2, no outside audit, no penetration test), with no numbers and no per-project detail. Linked from the footer, built with the page's existing classes.
+**Tradeoffs** Says less than a badge row would. That is the point: it only holds what it can prove.
