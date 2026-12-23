@@ -65,7 +65,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     const t = tl.time();
     const section = sectionAt(plan, t);
     const dark = t > plan.dark[0] && t < plan.dark[1];
-    for (const b of $$('list', '[data-part]')) b.toggleAttribute('aria-current', b.dataset.part === section);
+    for (const b of $$('list', '[data-part]')) b.ariaCurrent = b.dataset.part === section ? 'location' : null;
     $('where').textContent = `${String(SECTIONS.indexOf(section) + 1).padStart(2, '0')} · ${section}`;
     $('count').textContent = String(Math.floor(lit.nights + 0.001));
     root.toggleAttribute('data-dark', dark);
@@ -501,7 +501,12 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
   }, on);
   still.addEventListener('change', again, on);
 
-  const start = () => build(kept ?? (arrival('/') ? 0 : window.scrollY / scrollMax()));
+  const start = () => {
+    const back = kept !== undefined;
+    build(kept ?? (arrival('/') ? 0 : window.scrollY / scrollMax()));
+    // The link to the shelf, opened in a tab of its own.
+    if (!back && window.location.hash === '#shelf') leap(stopOf(plan, SECTIONS[4]));
+  };
   // The words are measured, so their fonts must be there. On a visit from another page they are.
   if (document.fonts.status === 'loaded') start();
   else void document.fonts.ready.then(() => !gone.signal.aborted && start());
@@ -513,6 +518,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     run?.kill();
     drags.forEach((d) => d.kill());
     if (tl) gsap.killTweensOf(tl);
+    gsap.killTweensOf($('stage'));
     ctx?.revert();
     root.removeAttribute('data-ready');
     html.classList.remove('flow-js');
