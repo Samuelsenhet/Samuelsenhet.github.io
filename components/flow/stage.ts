@@ -230,10 +230,12 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
         .set($('heroText'), { pointerEvents: 'none' }, at.zoom + 0.2)
         .to(tilt, { on: 0, duration: 0.9, onUpdate: lean }, at.zoom)
         .to($('laptop'), { x: W / 2 - scr.x, y: LH / 2 - scr.y, scale: zoom, duration: 1.35, ease: 'power2.inOut' }, at.zoom)
-        // The film gives way to the page. Out of sight it stops by itself (Film.tsx).
-        .to($('controls'), { autoAlpha: 0, duration: 0.15 }, at.zoom - 0.1)
-        .to($('page'), { opacity: 1, duration: 0.45 }, at.zoom + 0.15)
-        .set(screen.querySelector('video'), { display: 'none' }, at.zoom + 0.62);
+        // Its buttons follow to the corner of the window; on a phone that is above the menu.
+        .to($('controls'), { x: 8, y: H - (W <= 600 ? 134 : 56), duration: 1.35, ease: 'power2.inOut' }, at.zoom)
+        // The film plays all the way in, and gives way to the page only as part 02 begins. It stops as its buttons go (Film.tsx).
+        .to($('page'), { opacity: 1, duration: 0.25 }, plan.marks[1].t)
+        .to($('controls'), { opacity: 0, duration: 0.15 }, plan.marks[1].t)
+        .set($('controls'), { display: 'none' }, plan.marks[1].t + 0.15);
 
       // 02 enhet studio: the icons let go, the page sinks, the apps are left hanging.
       flyers.forEach((f, i) => {

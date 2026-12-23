@@ -6,7 +6,7 @@ import s from './flow.module.css';
 
 /**
  * The computer, with the film about one night at Enhet Studio on its screen
- * (D-008). As the scroll goes into the screen the film gives way to Enhet
+ * (D-008). When the scroll has gone into the screen the film gives way to Enhet
  * Studio's own page, which the apps then lift off. The film plays without sound while it can be seen, and stands still for
  * someone who asked for less motion, or paused it.
  *
@@ -15,6 +15,7 @@ import s from './flow.module.css';
  */
 export function Film() {
   const video = useRef<HTMLVideoElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const paused = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [sound, setSound] = useState(false);
@@ -37,11 +38,12 @@ export function Film() {
     };
     calm();
     still.addEventListener('change', calm);
+    // The film goes by its buttons: it never plays where it cannot be stopped.
     const seen = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) video.current?.pause();
       else if (!paused.current) play();
     });
-    seen.observe(video.current!);
+    seen.observe(controls.current!);
     return () => {
       seen.disconnect();
       still.removeEventListener('change', calm);
@@ -85,7 +87,7 @@ export function Film() {
           <div className={s.base} />
         </div>
       </div>
-      <div className={s.controls}>
+      <div ref={controls} className={s.controls}>
         <button
           type="button"
           aria-label={playing ? 'Pause the film' : 'Play the film'}
