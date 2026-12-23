@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { arrival } from '@/components/Turn';
 import { apps } from '@/content/apps';
-import { fitNights, MOTION, nextStop, nightCounts, sectionAt, SECTIONS, story, type Night, type Story } from '@/lib/flow';
+import { fitNights, MOTION, nextStop, nightCounts, sectionAt, SECTIONS, stopOf, story, type Night, type Section, type Story } from '@/lib/flow';
 import s from './flow.module.css';
 
 gsap.registerPlugin(Draggable, InertiaPlugin, ScrollTrigger, SplitText);
@@ -17,8 +17,8 @@ type Spot = { x: number; y: number; s: number };
 
 /** A flyer is drawn this wide and scaled to its spot. */
 const FACE = 96;
-/** An icon's width on Enhet Studio's home page, as a share of the picture's. */
-const ICON_ON_SCREEN = 0.0405;
+/** A home-screen icon's width on Enhet Studio's home page, as a share of the picture's. The small ones grow to it. */
+const ICON_ON_SCREEN = 0.0406;
 
 /** How far into the story the reader was when they left for another page, 0 to 1. */
 let kept: number | undefined;
@@ -65,6 +65,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     const t = tl.time();
     const section = sectionAt(plan, t);
     const dark = t > plan.dark[0] && t < plan.dark[1];
+    for (const b of $$('list', '[data-part]')) b.toggleAttribute('aria-current', b.dataset.part === section);
     $('where').textContent = `${String(SECTIONS.indexOf(section) + 1).padStart(2, '0')} · ${section}`;
     $('count').textContent = String(Math.floor(lit.nights + 0.001));
     root.toggleAttribute('data-dark', dark);
@@ -114,7 +115,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
       const lap = $('laptop').getBoundingClientRect();
       const zoom = Math.max(W / scr.s, LH / screen.offsetHeight) * 1.02;
       const [shownW, shownH] = [scr.s * zoom, screen.offsetHeight * zoom];
-      const onScreen = ([x, y]: [number, number]) => ({ x: W / 2 + (x - 0.5) * shownW, y: LH / 2 + (y - 0.5) * shownH });
+      const onScreen = ([x, y]: readonly number[]) => ({ x: W / 2 + (x - 0.5) * shownW, y: LH / 2 + (y - 0.5) * shownH });
       const frame = screen.querySelector('iframe');
       if (frame) gsap.set(frame, { scale: scr.s / 1280, height: screen.offsetHeight / (scr.s / 1280), transformOrigin: '0 0' });
 
@@ -129,18 +130,30 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
       // On a phone held sideways the books stand beside the card, not under it.
       const beside = !phone && H < 480;
       if (beside) gsap.set($$('card'), { width: W * 0.4 });
-      const row = beside ? { x: W * 0.52, w: W * 0.42 } : { x: W * 0.07, w: W * 0.86 };
+      // Where there is width for it, what the open book is about stands on the floor to the right of the books.
+      const picH = Math.min(floorY - H * 0.07, 720);
+      const picW = (picH * 695) / 1458;
+      const besidePic = W * 0.84 - picW - 56;
+      const shown = !beside && W >= 900 && besidePic >= 440;
+      const row = beside ? { x: W * 0.52, w: W * 0.42 } : shown ? { x: W * 0.08, w: besidePic } : { x: W * 0.07, w: W * 0.86 };
+      if (shown) gsap.set($$('card'), { width: Math.min(620, besidePic) });
+      const pics = $$('pic');
+      $('pics').toggleAttribute('data-shown', shown);
+      gsap.set($('pics'), { height: floorY });
+      gsap.set(pics, { left: W * 0.92 - picW, top: floorY - picH, width: picW, height: picH });
       const bookW = n ? Math.min(phone ? 46 : 84, (row.w - gap * (n - 1)) / n) : 0;
       // Never so tall that a book covers the links on a card; the open one stands a little higher.
       const under = beside ? 0 : Math.max(0, ...$$('card').map((c) => c.getBoundingClientRect().bottom));
       const bookH = Math.max(60, Math.min(H * 0.33, 330, (floorY - under - 28) / Math.max(1, ...tall)));
-      const shelfX = row.x + (row.w - (n * bookW + gap * (n - 1))) / 2;
+      const shelfX = shown ? row.x : row.x + (row.w - (n * bookW + gap * (n - 1))) / 2;
       slots.forEach((e, i) => gsap.set(e, { left: shelfX + i * (bookW + gap), width: bookW, height: bookH * tall[i], top: floorY - bookH * tall[i] }));
       gsap.set($$('stamp'), { width: bookW * 0.64, height: bookW * 0.64, left: bookW * 0.18, bottom: bookW * 0.18, fontSize: bookW * 0.34 });
       gsap.set($$('spine'), { fontSize: Math.min(phone ? 15 : 20, bookW * 0.36), display: bookW < 20 ? 'none' : 'flex' });
       gsap.set($('books'), { height: floorY });
       const hint = $$('hint');
-      gsap.set(hint, { top: floorY + 16 });
+      gsap.set(hint, { top: floorY + 16, ...(shown && { left: shelfX, right: 'auto', width: n * bookW + gap * (n - 1) }) });
+      const note = $('note');
+      gsap.set(note, { top: floorY + 16 });
       const stamps = apps.map((a) => root.querySelector<HTMLElement>(`[data-app="${a.slug}"]`));
       const inBook = stamps.map((e) => e && mid(e));
 
@@ -180,7 +193,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
 
       /* ---- Where everything waits ---- */
       const half = FACE / 2;
-      const lifts = apps.map((a): Spot => ({ ...onScreen(a.on ?? [0.5, 0.72]), s: a.on ? ICON_ON_SCREEN * shownW : 1 }));
+      const lifts = apps.map((a): Spot => ({ ...onScreen(a.on), s: a.on[2] * shownW }));
       flyers.forEach((f, i) => gsap.set(f, { x: lifts[i].x - half, y: lifts[i].y - half, scale: lifts[i].s / FACE, autoAlpha: 0 }));
       gsap.set($('laptop'), { transformOrigin: `${scr.x - lap.left}px ${scr.y - lap.top}px` });
       gsap.set($('dark'), { y: LH });
@@ -191,9 +204,10 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
       if (peak) gsap.set(peak, { opacity: 0 });
       gsap.set(peakWords, { yPercent: 130 });
       const cards = $$('card');
-      gsap.set([$('lamp'), $('bulb'), $('about'), $('more'), ...hint], { opacity: 0 });
+      gsap.set([$('lamp'), $('bulb'), $('about'), $('more'), note, ...hint], { opacity: 0 });
       gsap.set(cards, { opacity: 0, y: 18, pointerEvents: 'none' });
       gsap.set(slots, { y: bookH + 40 });
+      gsap.set(pics, { y: picH + 40 });
 
       /* ---- The story ---- */
       const line = (tl = gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: ui }));
@@ -212,13 +226,14 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
       // 01 home, into the screen.
       line
         .to($('heroText'), { opacity: 0, y: -40, duration: 0.35 }, at.zoom - 0.05)
+        .set($('heroText'), { pointerEvents: 'none' }, at.zoom + 0.2)
         .to(tilt, { on: 0, duration: 0.9, onUpdate: lean }, at.zoom)
         .to($('laptop'), { x: W / 2 - scr.x, y: LH / 2 - scr.y, scale: zoom, duration: 1.35, ease: 'power2.inOut' }, at.zoom);
 
       // 02 enhet studio: the icons let go, the page sinks, the apps are left hanging.
       flyers.forEach((f, i) => {
         const from = lifts[i];
-        const known = apps[i].on;
+        const known = apps[i].on[2] > 0.03;
         const to: Spot = {
           x: known ? from.x : clamp(60, W - 60, from.x + (i % 2 ? -1 : 1) * Math.min(W * 0.2, 150)),
           y: known ? from.y : from.y - H * 0.12,
@@ -315,6 +330,12 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
         if (i) line.to(cards[i - 1], { opacity: 0, y: -14, duration: step * 0.16 }, t).set(cards[i - 1], { pointerEvents: 'none' }, t).to(slots[i - 1], { y: 0, duration: step * 0.3 }, t);
         const open = t + (i ? step * 0.16 : 0);
         line.to(card, { opacity: 1, y: 0, duration: step * 0.22, ease: 'power2.out' }, open).set(card, { pointerEvents: 'auto' }, open);
+        if (n && shown) {
+          // One sinks behind the floor as the next comes up.
+          if (i) line.to(pics[i - 1], { y: picH + 40, duration: step * 0.24, ease: 'power2.in' }, t - step * 0.06);
+          line.to(pics[i], { y: 0, duration: step * 0.38, ease: 'back.out(1.05)' }, t + (i ? step * 0.12 : 0));
+          line.to(note, { opacity: pics[i].querySelector('img') ? 1 : 0, duration: step * 0.2 }, t + step * 0.12);
+        }
         if (n) line.to(slots[i], { y: phone ? -16 : -24, duration: step * 0.3, ease: 'back.out(2)' }, t);
       });
       if (n) line.to(hint, { opacity: 1, duration: 0.2 }, plan.shelf[0] - step * 0.3).to(slots[n - 1], { y: 0, duration: 0.12 }, at.lights - 0.15);
@@ -394,6 +415,37 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     if (to !== undefined) play(to);
   };
 
+  /** The list leads straight there: through the dark for a moment, never past everything in between. */
+  const leap = (t: number) => {
+    if (!tl) return;
+    run?.kill();
+    const go = () => {
+      window.scrollTo({ top: (t / plan.length) * scrollMax(), behavior: 'instant' });
+      ScrollTrigger.update();
+      if (still.matches) return;
+      gsap.killTweensOf(tl!);
+      tl!.time(t);
+      ui();
+    };
+    if (still.matches) return go();
+    gsap.to($('stage'), {
+      opacity: 0,
+      duration: 0.16,
+      overwrite: true,
+      onComplete: () => {
+        go();
+        gsap.to($('stage'), { opacity: 1, duration: 0.3 });
+      },
+    });
+  };
+  for (const b of root.querySelectorAll<HTMLElement>('[data-part]'))
+    b.addEventListener('click', (e) => {
+      if (!tl) return;
+      e.preventDefault();
+      $('list').hidePopover();
+      leap(stopOf(plan, b.dataset.part as Section));
+    }, on);
+
   root.querySelector('[data-prev]')!.addEventListener('click', () => jump(-1), on);
   root.querySelector('[data-next]')!.addEventListener('click', () => jump(1), on);
   window.addEventListener('keydown', (e) => {
@@ -412,7 +464,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     if (!tl) return;
     const link = e.target as Element;
     const card = $$('card').findIndex((c) => c.contains(link));
-    const to = card >= 0 ? plan.shelf[card] : $('light').contains(link) ? plan.stops.at(-1)! : null;
+    const to = card >= 0 ? plan.shelf[card] : $('light').contains(link) ? plan.stops.at(-1)! : $('hero').contains(link) ? 0 : null;
     const now = (window.scrollY / scrollMax()) * plan.length;
     if (to === null || Math.abs(now - to) < (card >= 0 ? plan.bookStep * 0.4 : 0.5)) return;
     run?.kill();

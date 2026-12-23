@@ -3,6 +3,7 @@ import { profile } from '@/content/profile';
 import { AppIcon } from '@/components/AppIcon';
 import { Footer } from '@/components/Footer';
 import { Move } from '@/components/Move';
+import { Ring } from '@/components/Ring';
 import { PageLink } from '@/components/Turn';
 
 export const metadata: Metadata = {
@@ -29,9 +30,6 @@ const answers = [
   },
   { slug: 'crava', text: 'A marketplace that stops making buyers do the searching.' },
 ];
-
-const DOTS = 18;
-const onRing = (i: number, f: (a: number) => number) => `${(50 + 47.5 * f((i / DOTS) * Math.PI * 2 - Math.PI / 2)).toFixed(3)}%`;
 
 export default function About() {
   return (
@@ -83,9 +81,7 @@ export default function About() {
         </p>
 
         <section className="circle">
-          {Array.from({ length: DOTS }, (_, i) => (
-            <i key={i} style={{ left: onRing(i, Math.cos), top: onRing(i, Math.sin) }} aria-hidden />
-          ))}
+          <Ring />
           <p>
             Not all of it is software. For three years I have run <PageLink href="/work/prata-oppet/">Prata Öppet</PageLink>,
             a circle where men talk to each other about what is actually going on.

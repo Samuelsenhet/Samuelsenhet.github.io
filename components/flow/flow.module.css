@@ -38,22 +38,57 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 9vh 0 0;
+  padding: 8vh 0 0;
 }
 .heroText {
-  max-width: 640px;
-  padding: 0 5vw;
+  padding: 0 6vw;
   text-align: center;
 }
-.statement {
-  margin: 14px 0 0;
+.title {
+  max-width: 17em;
+  margin: 0 auto;
   font-weight: 400;
-  font-size: clamp(18px, 2.1vw, 24px);
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  font-size: clamp(30px, min(4.4vw, 7.2vh), 66px);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.title em {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-size: 1.08em;
+  line-height: 1;
+}
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  justify-content: center;
+  margin: clamp(14px, 2.8vh, 28px) 0 0;
+}
+.first a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 99px;
+  background: var(--color-raised);
+  font-weight: 500;
+  font-size: 16px;
+  --icon: 28px;
+}
+.first a:first-child {
+  padding-left: 10px;
+}
+@media (hover: hover) {
+  .first a:hover {
+    border-color: var(--color-dim);
+  }
 }
 .laptop {
-  width: min(720px, 86vw);
+  width: min(720px, 86vw, 80vh);
   margin-top: 5vh;
   perspective: 1400px;
 }
@@ -85,13 +120,16 @@
 /* What an app leaves behind on the screen when it lifts off. */
 .hole {
   position: absolute;
-  width: 4.05%;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 24%;
   background: #2b479f;
   box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4);
   opacity: 0;
+}
+.hole[data-small] {
+  background: #e3e6eb;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18);
 }
 .base {
   height: 14px;
@@ -100,8 +138,29 @@
   background: linear-gradient(#c9d2dc, #a9b5c3);
 }
 @media (max-width: 640px) {
+  .first {
+    gap: 8px;
+  }
+  .first a {
+    gap: 7px;
+    padding: 0 13px;
+    font-size: 15px;
+  }
+  .first a:first-child {
+    padding-left: 7px;
+  }
   .laptop {
-    width: 82vw;
+    width: min(82vw, 56vh);
+    margin-top: 4.5vh;
+  }
+}
+/* The smallest phones. */
+@media (max-width: 640px) and (max-height: 520px) {
+  .title {
+    font-size: 25px;
+  }
+  .laptop {
+    width: 46vh;
   }
 }
 
@@ -296,6 +355,8 @@
 .lamp,
 .bulb,
 .hint,
+.note,
+.pics,
 .books {
   display: none;
 }
@@ -369,10 +430,11 @@
 :global(html.flow-js) .hero {
   z-index: 1;
 }
-@media (max-width: 640px) {
+@media (max-width: 640px), (orientation: portrait) {
   :global(html.flow-js) .hero {
     justify-content: center;
-    padding-top: 0;
+    /* The menu's place. */
+    padding: 0 0 76px;
   }
 }
 :global(html.flow-js) :is(.laptop, .tilt, .flyer, .flood, .ads img) {
@@ -497,6 +559,38 @@
   width: min(620px, 84vw);
   margin: 0;
 }
+/* A phone, or the ring, standing on the floor beside the books. Clipped at the floor it comes up through. */
+:global(html.flow-js) .pics[data-shown] {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: clip;
+  pointer-events: none;
+}
+.pic {
+  position: absolute;
+}
+.pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 16.7% / 7.95%;
+}
+.ring {
+  position: absolute;
+  right: -4%;
+  bottom: 14%;
+  width: 116%;
+  aspect-ratio: 1;
+}
+.ring i {
+  position: absolute;
+  width: 7.5%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #a8453e;
+}
 /* Clipped only downward: the books rise from behind the shelf, and can be thrown freely above it. */
 :global(html.flow-js) .books {
   display: block;
@@ -549,6 +643,14 @@
   :global(html.flow-js) .hint {
     display: none;
   }
+}
+
+/* Under the phone, so that nobody takes it for the app itself. */
+:global(html.flow-js) .pics[data-shown] ~ .note {
+  display: block;
+  position: absolute;
+  right: 8vw;
+  white-space: nowrap;
 }
 
 /* The apps that travel. */
@@ -610,7 +712,7 @@
 :global(html.flow-js) .menu {
   display: flex;
 }
-.menu button {
+.menu > button:not(.now) {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -620,10 +722,92 @@
 .menu button:hover {
   background: rgb(128 145 165 / 0.25);
 }
+.now {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: calc(19ch + 43px);
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 99px;
+  cursor: pointer;
+}
+.now svg {
+  width: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
 .where {
-  min-width: 19ch;
-  text-align: center;
   white-space: nowrap;
+}
+.list {
+  position: fixed;
+  inset: auto 18px calc(max(18px, env(safe-area-inset-bottom)) + 66px) auto;
+  width: 264px;
+  max-height: calc(100svh - 110px);
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 22px;
+  background: var(--color-raised);
+  box-shadow: 0 18px 44px -14px rgb(16 25 34 / 0.4);
+  color: var(--color-text);
+  font: 500 16px var(--font-sans);
+  transition:
+    opacity 0.18s,
+    translate 0.18s;
+}
+@starting-style {
+  .list:popover-open {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.list ul {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-line);
+}
+.list :is(button, a) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.list button span {
+  font: 12px var(--font-mono);
+  opacity: 0.65;
+}
+.list :is(button, a):hover {
+  background: rgb(128 145 165 / 0.18);
+}
+.list [aria-current] {
+  background: var(--color-text);
+  color: var(--color-ground);
+}
+.root[data-dark] .list {
+  border-color: var(--night-line);
+  background: var(--night-raised);
+  color: var(--night-text);
+}
+.root[data-dark] .list ul {
+  border-color: var(--night-line);
+}
+.root[data-dark] .list [aria-current] {
+  background: var(--night-text);
+  color: var(--night);
+}
+/* Shows for a moment when the list leads from one part to another. */
+.root[data-dark] {
+  background: var(--night);
 }
 .root[data-dark] .menu {
   border-color: var(--night-line);
@@ -634,5 +818,8 @@
   .menu {
     right: 50%;
     translate: 50% 0;
+  }
+  .list {
+    right: calc(50% - 132px);
   }
 }

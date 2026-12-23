@@ -25,7 +25,7 @@ export const profile = {
   /**
    * Enhet Studio, the label Samuel runs, on its own address. The home page's
    * computer shows it. While `live` is false the site is not published yet, so
-   * the screen shows a still (public/enhet-studio.jpg) and links nowhere; set
+   * the screen shows a still (public/enhet-studio.webp) and links nowhere; set
    * it to true the day enhet-studio.github.io answers, and the screen shows the
    * live page.
    */

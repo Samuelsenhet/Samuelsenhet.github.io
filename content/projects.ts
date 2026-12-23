@@ -19,6 +19,8 @@ export type Project = {
   isSoftware?: boolean;
   /** Real screenshots, in the order they tell the story. */
   shots?: { src: string; alt: string }[];
+  /** Enhet Studio's page for it, on a phone: a picture of the idea, not of the app itself. */
+  phone?: { src: string; alt: string };
   /** Set only when there is something a stranger can actually open. */
   link: { label: string; href: string } | null;
   stack: string[];
@@ -35,13 +37,14 @@ export const projects: Project[] = [
     summary:
       'A Swedish app for knowing yourself, and for understanding how you work with other people.',
     status: 'shipped',
-    marker: '1.0.7',
+    marker: '1.0.8',
     statusLabel: 'Live on the App Store',
     repo: null,
     link: {
       label: 'View on the App Store',
       href: 'https://apps.apple.com/se/app/id6789912827',
     },
+    phone: { src: '/phones/maak.webp', alt: 'MÄÄK on Enhet Studio: Get to know yourself. The question of the day is, What do you say yes to when you mean no?' },
     stack: ['TypeScript', 'Expo', 'React', 'Supabase', 'PostgreSQL'],
     shots: [
       {
@@ -63,11 +66,11 @@ export const projects: Project[] = [
       'It also lets you rehearse a dynamic before you live it. You meet an imagined counterpart and see what would happen between you: the spark, the friction, and the question underneath. That is an exercise in self-understanding rather than a catalogue of people. There are no profiles to browse and no strangers.',
       'Other people do reach you, but never directly and never as a profile. Answer the question of the day and the teacher may show you how someone else answered the same one, anonymously: no name, no time, no place, just two ways of seeing the same thing. If that echo moves them, they can write you a letter. A first name is shared and nothing else, no photograph and no contact details, and the teacher carries the letters between you. Declining looks exactly like silence, so nobody ever learns they were passed over.',
       'You can always read, in plain language, what the app knows about you. Delete your account and everything goes ninety days later, through an automatic process at the database level rather than a promise in a policy. No advertising, no ad SDKs, and no tracking across apps.',
-      'I built it end to end: the iOS app, the database and its access rules, the edge functions, the Swedish copy, the App Store listing, and the review submissions. It is on version 1.0.7.',
+      'I built it end to end: the iOS app, the database and its access rules, the edge functions, the Swedish copy, the App Store listing, and the review submissions. It is on version 1.0.8.',
     ],
     facts: [
       { term: 'What it is', value: 'Self-knowledge, one question at a time' },
-      { term: 'Released', value: 'July 2026, on version 1.0.7 since August' },
+      { term: 'Released', value: 'July 2026, on version 1.0.8 since October' },
       { term: 'Categories', value: 'Health and Fitness, Education' },
       { term: 'Platform', value: 'iOS, built with Expo and EAS' },
       { term: 'Backend', value: 'Supabase: Postgres, Realtime, Edge Functions' },
@@ -117,6 +120,7 @@ export const projects: Project[] = [
     statusLabel: 'In development',
     repo: null,
     link: { label: 'See the page', href: 'https://hittegods-2.expo.app' },
+    phone: { src: '/phones/hittegods.webp', alt: 'Hittegods on Enhet Studio: A box for what you lost. A paper tag, The courage I had when I was ten, on its way into the box.' },
     stack: ['TypeScript', 'Expo', 'React Native', 'SQLite'],
     body: [
       'Hittegods is a box for what you have lost: a thing, a person, a place, a moment, or the person you used to be. Each one goes in as a note, and the notes sit on shelves for what you want to find again, what you want to remember, and what has turned up.',
@@ -140,6 +144,7 @@ export const projects: Project[] = [
     statusLabel: 'In development',
     repo: null,
     link: null,
+    phone: { src: '/phones/bibelrosten.webp', alt: 'Bibelrösten on Enhet Studio: Call and talk about the Bible. A ring, a dot, and one button that says Call.' },
     stack: ['TypeScript', 'Anthropic API', 'WebSockets', 'Speech to text', 'Text to speech'],
     body: [
       'You call it the way you call a person. It listens, it talks back in Swedish, and after five minutes it says goodbye. There is no account, no chat log to read, and no library of content to browse. One screen: a name, a circle, and a button that says Ring.',
@@ -163,6 +168,7 @@ export const projects: Project[] = [
     statusLabel: 'In development',
     repo: null,
     link: null,
+    phone: { src: '/phones/crava.webp', alt: 'Crava on Enhet Studio: Say what you are looking for. The sellers come. Wish, get offers, choose.' },
     stack: ['TypeScript', 'React Native', 'Expo Router', 'Supabase'],
     body: [
       'On every second-hand site the buyer does the searching. You scan a thousand listings, none of them is the thing you wanted, and you give up. Crava reverses it. The buyer writes down the exact thing they are looking for, and sellers who own that thing send offers.',
@@ -210,6 +216,7 @@ export const projects: Project[] = [
     statusLabel: 'In development',
     repo: null,
     link: null,
+    phone: { src: '/phones/hand.webp', alt: 'HAND on Enhet Studio: Give it the letter. It takes care of it. Understand, handle, done.' },
     stack: ['TypeScript', 'Expo', 'React', 'Supabase', 'PostgreSQL'],
     body: [
       'HAND is for the administration that piles up: the letter you have not opened, the invoice you need to question, the contract you are not sure about. You give it the document and say: take care of this.',

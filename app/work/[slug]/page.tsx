@@ -90,11 +90,20 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             </div>
           )}
 
-          <div className="txt">
-            {project.body.map((paragraph, k) => (
-              <p key={k}>{paragraph}</p>
-            ))}
-          </div>
+          {/* On a wide screen the text has the phone, or else the facts, beside it. */}
+          <div className={project.phone && !project.shots ? 'about-it phone' : 'about-it'}>
+            {project.phone && !project.shots && (
+              <figure>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={project.phone.src} alt={project.phone.alt} width={695} height={1458} loading="lazy" />
+                <figcaption>From Enhet Studio. The app itself is still being built.</figcaption>
+              </figure>
+            )}
+            <div className="txt">
+              {project.body.map((paragraph, k) => (
+                <p key={k}>{paragraph}</p>
+              ))}
+            </div>
 
           <dl className="facts">
             {facts.map((f) => (
@@ -112,6 +121,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
               </div>
             ))}
           </dl>
+          </div>
 
           {n > 1 && (
             <nav className="pager" aria-label="More projects">

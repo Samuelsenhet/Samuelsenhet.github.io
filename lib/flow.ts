@@ -108,6 +108,9 @@ export function story({ books, nights, merged, ads, adsInRow }: StoryInput): Sto
 
 export const sectionAt = (s: Story, t: number): Section => s.marks.filter((m) => t >= m.t).at(-1)?.section ?? 'home';
 
+/** Where the menu leads for a part of the page: its first finished moment. */
+export const stopOf = (s: Story, section: Section): number => s.stops.find((t) => sectionAt(s, t) === section)!;
+
 /** The next stop past `t`, or the one before it. Standing on a stop is not going to it. */
 export const nextStop = (stops: number[], t: number, dir: 1 | -1): number | undefined =>
   dir > 0 ? stops.find((s) => s > t + 0.06) : stops.filter((s) => s < t - 0.06).at(-1);
