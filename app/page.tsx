@@ -11,7 +11,7 @@ const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
 
 /**
  * The home page as one story played by the scroll (D-006): the computer with
- * Enhet Studio on its screen, about me, the machine's nights, the shelf, say hi.
+ * Enhet Studio's film on its screen, about me, the machine's nights, the shelf, say hi.
  */
 export default function Home() {
   const { email, instagram, linkedin } = profile;
@@ -71,7 +71,6 @@ export default function Home() {
         { label: 'Every way to reach me', href: '/contact/' },
         { label: `github.com/${profile.handle}`, href: profile.github },
       ]}
-      enhet={{ ...profile.enhetStudio, still: '/enhet-studio.webp' }}
       nights={readNights(nightsFile.rutor)}
       till={nightsFile.till}
       ads={ads}

@@ -6,6 +6,7 @@ import { Ring } from '@/components/Ring';
 import { PageLink } from '@/components/Turn';
 import { apps } from '@/content/apps';
 import { nightCounts, SECTIONS, story, type Night } from '@/lib/flow';
+import { Film } from './Film';
 import { playStory } from './stage';
 import s from './flow.module.css';
 
@@ -33,7 +34,6 @@ type Props = {
   about: { before: React.ReactNode; after: string };
   hi: React.ReactNode;
   more: { label: string; href: string }[];
-  enhet: { url: string; live: boolean; still: string };
   nights: Night[];
   /** The last night counted, as YYYY-MM-DD. */
   till: string | null;
@@ -53,7 +53,7 @@ const no = (i: number) => String(i).padStart(2, '0');
  * the layout's script, and here on a visit from another page) pins them to one
  * stage, and stage.ts moves them.
  */
-export function Flow({ title, live, about, hi, more, enhet, nights, till, ads, books }: Props) {
+export function Flow({ title, live, about, hi, more, nights, till, ads, books }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const list = useId();
   const counts = nightCounts(nights);
@@ -77,26 +77,8 @@ export function Flow({ title, live, about, hi, more, enhet, nights, till, ads, b
               </a>
             </p>
           </div>
-          <div className={s.laptop}>
-            <div className={s.tilt}>
-              <div className={s.lid}>
-                <div className={s.screen}>
-                  {enhet.live ? (
-                    <iframe src={enhet.url} title="Enhet Studio" loading="lazy" tabIndex={-1} inert />
-                  ) : (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={enhet.still} alt="Enhet Studio, the label I run: its home page" width={1280} height={800} fetchPriority="high" />
-                      {apps.map(({ slug, on: [x, y, w] }) => (
-                        <i key={slug} className={s.hole} data-small={w < 0.03 || undefined} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%` }} />
-                      ))}
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className={s.base} />
-            </div>
-          </div>
+          <div className={s.room} aria-hidden />
+          <Film />
         </section>
 
         <section className={`${s.layer} ${s.sentence} ${s.about}`} aria-label="About me">

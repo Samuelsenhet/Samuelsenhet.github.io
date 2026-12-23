@@ -17,8 +17,6 @@ type Spot = { x: number; y: number; s: number };
 
 /** A flyer is drawn this wide and scaled to its spot. */
 const FACE = 96;
-/** A home-screen icon's width on Enhet Studio's home page, as a share of the picture's. The small ones grow to it. */
-const ICON_ON_SCREEN = 0.0406;
 
 /** How far into the story the reader was when they left for another page, 0 to 1. */
 let kept: number | undefined;
@@ -113,11 +111,10 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
       const screen = $('screen');
       const scr = mid(screen);
       const lap = $('laptop').getBoundingClientRect();
-      const zoom = Math.max(W / scr.s, LH / screen.offsetHeight) * 1.02;
-      const [shownW, shownH] = [scr.s * zoom, screen.offsetHeight * zoom];
-      const onScreen = ([x, y]: readonly number[]) => ({ x: W / 2 + (x - 0.5) * shownW, y: LH / 2 + (y - 0.5) * shownH });
-      const frame = screen.querySelector('iframe');
-      if (frame) gsap.set(frame, { scale: scr.s / 1280, height: screen.offsetHeight / (scr.s / 1280), transformOrigin: '0 0' });
+      // The whole film is seen, whatever the shape of the window: the room around it is dark.
+      const zoom = Math.min(W / scr.s, H / screen.offsetHeight);
+      /** The buttons in the film's lower left corner, `z` times as large as at first. */
+      const corner = (x: number, y: number, z: number) => ({ x: x - (scr.s * z) / 2 + 4, y: y + (screen.offsetHeight * z) / 2 - 48 });
 
       const flyers = $$('flyer');
       const inText = $$('slot').map(mid);
@@ -193,8 +190,8 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
 
       /* ---- Where everything waits ---- */
       const half = FACE / 2;
-      const lifts = apps.map((a): Spot => ({ ...onScreen(a.on), s: a.on[2] * shownW }));
-      flyers.forEach((f, i) => gsap.set(f, { x: lifts[i].x - half, y: lifts[i].y - half, scale: lifts[i].s / FACE, autoAlpha: 0 }));
+      gsap.set(flyers, { x: W / 2 - half, y: H / 2 - half, scale: 0, autoAlpha: 0 });
+      gsap.set($('controls'), corner(scr.x, scr.y, 1));
       gsap.set($('laptop'), { transformOrigin: `${scr.x - lap.left}px ${scr.y - lap.top}px` });
       gsap.set($('dark'), { y: LH });
       gsap.set($('light'), { clipPath: 'circle(0px at 50% 26px)' });
@@ -228,24 +225,20 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
         .to($('heroText'), { opacity: 0, y: -40, duration: 0.35 }, at.zoom - 0.05)
         .set($('heroText'), { pointerEvents: 'none' }, at.zoom + 0.2)
         .to(tilt, { on: 0, duration: 0.9, onUpdate: lean }, at.zoom)
-        .to($('laptop'), { x: W / 2 - scr.x, y: LH / 2 - scr.y, scale: zoom, duration: 1.35, ease: 'power2.inOut' }, at.zoom);
+        .to($('room'), { opacity: 1, duration: 0.9 }, at.zoom + 0.3)
+        .to($('laptop'), { x: W / 2 - scr.x, y: H / 2 - scr.y, scale: zoom, duration: 1.35, ease: 'power2.inOut' }, at.zoom)
+        .to($('controls'), { ...corner(W / 2, H / 2, zoom), duration: 1.35, ease: 'power2.inOut' }, at.zoom);
 
-      // 02 enhet studio: the icons let go, the page sinks, the apps are left hanging.
+      // 02 enhet studio: the film lets the apps out, sinks, and leaves them hanging.
+      const out = clamp(46, 72, W * 0.05);
       flyers.forEach((f, i) => {
-        const from = lifts[i];
-        const known = apps[i].on[2] > 0.03;
-        const to: Spot = {
-          x: known ? from.x : clamp(60, W - 60, from.x + (i % 2 ? -1 : 1) * Math.min(W * 0.2, 150)),
-          y: known ? from.y : from.y - H * 0.12,
-          s: Math.max(ICON_ON_SCREEN * shownW, 40) * 1.22,
-        };
+        const to: Spot = { x: W / 2 + (i - (flyers.length - 1) / 2) * (out + 16), y: H / 2, s: out };
         const t = at.lift + i * each * 0.4;
         line.set(f, { autoAlpha: 1 }, t).to(f, { x: to.x - half, y: to.y - half, scale: to.s / FACE, duration: 0.3, ease: 'back.out(2)' }, t);
         where.set(f, to);
       });
       line
         .set($('about'), { opacity: 1 }, at.lift)
-        .set($$('hole'), { opacity: 1 }, at.lift)
         .to($('hero'), { y: LH * 1.12, duration: 0.8, ease: 'power2.in' }, at.lift + 0.35);
 
       // 03 about me: the apps land and the words are written around them.
@@ -466,6 +459,8 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     const card = $$('card').findIndex((c) => c.contains(link));
     const to = card >= 0 ? plan.shelf[card] : $('light').contains(link) ? plan.stops.at(-1)! : $('hero').contains(link) ? 0 : null;
     const now = (window.scrollY / scrollMax()) * plan.length;
+    // The film's buttons are there for as long as the film is.
+    if ($('controls').contains(link) && now < plan.at.lift) return;
     if (to === null || Math.abs(now - to) < (card >= 0 ? plan.bookStep * 0.4 : 0.5)) return;
     run?.kill();
     window.scrollTo({ top: (to / plan.length) * scrollMax(), behavior: 'instant' });
