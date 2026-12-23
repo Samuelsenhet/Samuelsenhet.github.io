@@ -1,10 +1,12 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { AppIcon } from '@/components/AppIcon';
+import { Ring } from '@/components/Ring';
 import { PageLink } from '@/components/Turn';
 import { apps } from '@/content/apps';
-import { nightCounts, story, type Night } from '@/lib/flow';
+import { nightCounts, SECTIONS, story, type Night } from '@/lib/flow';
+import { Film } from './Film';
 import { playStory } from './stage';
 import s from './flow.module.css';
 
@@ -18,22 +20,28 @@ export type FlowBook = {
   /** Share of the tallest book's height. */
   tall: number;
   link: { label: string; href: string } | null;
+  /** What stands beside the books while this one is open: a phone, or Prata Öppet's ring. */
+  phone?: string;
+  ring: boolean;
 };
 export type FlowAd = { src: string; alt: string; width: number; height: number };
 
 type Props = {
-  handle: string;
-  statement: string;
+  title: React.ReactNode;
+  /** Where the app that is out can be had. */
+  live: string;
   /** About me, with the apps standing between the two halves. */
   about: { before: React.ReactNode; after: string };
   hi: React.ReactNode;
   more: { label: string; href: string }[];
-  enhet: { url: string; live: boolean; still: string };
   nights: Night[];
+  /** The last night counted, as YYYY-MM-DD. */
+  till: string | null;
   ads: FlowAd[];
   books: FlowBook[];
 };
 
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const no = (i: number) => String(i).padStart(2, '0');
 
 /**
@@ -45,8 +53,9 @@ const no = (i: number) => String(i).padStart(2, '0');
  * the layout's script, and here on a visit from another page) pins them to one
  * stage, and stage.ts moves them.
  */
-export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, books }: Props) {
+export function Flow({ title, live, about, hi, more, nights, till, ads, books }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  const list = useId();
   const counts = nightCounts(nights);
   const length = story({ books: books.length, nights: nights.length, merged: counts.merged, ads: ads.length, adsInRow: false }).length;
 
@@ -58,26 +67,41 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
       <div className={s.stage}>
         <section className={`${s.layer} ${s.hero}`} aria-label="Home">
           <div className={s.heroText}>
-            <p className={s.mono}>{handle}</p>
-            <h1 className={s.statement}>{statement}</h1>
+            <h1 className={s.title}>{title}</h1>
+            <p className={s.first}>
+              <a href={live}>
+                <AppIcon slug="maak" /> MÄÄK is in the App Store
+              </a>
+              <a href="#shelf" data-part={SECTIONS[4]}>
+                See what I&apos;ve built
+              </a>
+            </p>
           </div>
-          <div className={s.laptop}>
-            <div className={s.tilt}>
-              <div className={s.lid}>
-                <div className={s.screen}>
-                  {enhet.live ? (
-                    <iframe src={enhet.url} title="Enhet Studio" loading="lazy" tabIndex={-1} inert />
-                  ) : (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={enhet.still} alt="Enhet Studio, the label I run: its home page" width={1280} height={800} />
-                      {apps.map((a) => a.on && <i key={a.slug} className={s.hole} style={{ left: `${a.on[0] * 100}%`, top: `${a.on[1] * 100}%` }} />)}
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className={s.base} />
-            </div>
+          <Film />
+        </section>
+
+        <section className={`${s.layer} ${s.label}`} aria-label="Enhet Studio">
+          <div className={s.pitch}>
+            <h2>
+              {/* Enhet Studio's mark, from its own page. */}
+              <svg viewBox="6 5 23 23" aria-hidden>
+                <path d="M9 21c-1-9 5-14 12-13 5 1 6 7 3 12-2 4-8 5-12 3-2-1-3-1-3-2z" fill="#0b0b0c" />
+                <circle cx="17.5" cy="13.5" r="1.5" fill="#fbf9f4" />
+                <circle cx="23" cy="13" r="1.5" fill="#fbf9f4" />
+              </svg>
+              Enhet Studio
+            </h2>
+            <p>
+              Everyone builds <em>fast</em> with AI. We build so you can <em>check.</em>
+            </p>
+            <p>The label I run. It builds, owns and runs its own products, with a machine that works at night.</p>
+          </div>
+          <div className={s.handset}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/phones/enhet-studio.webp" alt="Enhet Studio's phone, with the apps, the proof and the machine's nights on its home screen" width={1042} height={2187} />
+            {apps.map(({ slug, on: [x, y, w] }) => (
+              <i key={slug} className={s.hole} data-small={w < 0.1 || undefined} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%` }} />
+            ))}
           </div>
         </section>
 
@@ -116,8 +140,9 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
                 {/* The sentence is the wall's legend: each count wears its windows' look. */}
                 {counts.total ? (
                   <>
-                    Nights in the log. <span className={s.failed}>{counts.failed} failed</span>.{' '}
-                    <span className={s.skipped}>{counts.skipped} skipped</span>. Every one is in the log.
+                    nights in the log of the machine that builds while I sleep.{' '}
+                    <span className={s.failed}>{counts.failed} failed</span>. <span className={s.skipped}>{counts.skipped} skipped</span>. None
+                    of them are hidden.{till && ` Counted to ${day.format(new Date(till))}.`}
                   </>
                 ) : (
                   'No nights in the log yet.'
@@ -135,10 +160,10 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
           <section className={`${s.layer} ${s.ads}`} aria-label="Enhet Studio's ads">
             {ads.map((ad) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={ad.src} src={ad.src} alt={ad.alt} width={ad.width} height={ad.height} />
+              <img key={ad.src} src={ad.src} alt={ad.alt} width={ad.width} height={ad.height} loading="lazy" />
             ))}
           </section>
-          <section className={`${s.layer} ${s.shelf}`} aria-label="Things I've built" data-away="">
+          <section className={`${s.layer} ${s.shelf}`} aria-label="Things I've built" id="shelf" data-away="">
             <div className={s.lamp} aria-hidden />
             <div className={s.bulb} aria-hidden />
             {books.length ? (
@@ -162,6 +187,23 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
                 <h2>Nothing on the shelf yet</h2>
               </div>
             )}
+            {/* The card says it in words; a project's own page has the picture's text. */}
+            <div className={s.pics} aria-hidden>
+              {books.map((b) => (
+                <div key={b.slug} className={s.pic}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {b.phone && <img src={b.phone} alt="" width={695} height={1458} loading="lazy" />}
+                  {b.ring && (
+                    <div className={s.ring}>
+                      <Ring />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className={`${s.mono} ${s.note}`} aria-hidden>
+              a page from enhet studio, not the app
+            </p>
             <div className={s.books} aria-hidden>
               {books.map((b) => (
                 <div key={b.slug} className={s.slotted}>
@@ -222,10 +264,34 @@ export function Flow({ handle, statement, about, hi, more, enhet, nights, ads, b
         <button type="button" data-prev aria-label="Previous part">
           ‹
         </button>
-        <span className={s.where}>01 · home</span>
+        <button type="button" className={s.now} popoverTarget={list}>
+          <span className="sr-only">Menu, now at </span>
+          <span className={s.where}>01 · home</span>
+          <svg viewBox="0 0 10 6" aria-hidden>
+            <path d="M1 5l4-4 4 4" />
+          </svg>
+        </button>
         <button type="button" data-next aria-label="Next part">
           ›
         </button>
+        <div id={list} popover="auto" className={s.list}>
+          <ol>
+            {SECTIONS.map((name, i) => (
+              <li key={name}>
+                <button type="button" data-part={name}>
+                  <span>{no(i + 1)}</span> {name}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <ul>
+            {more.filter((m) => m.href.startsWith('/')).map((m) => (
+              <li key={m.href}>
+                <PageLink href={m.href}>{m.label}</PageLink>
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
     </div>
   );

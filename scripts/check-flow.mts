@@ -4,8 +4,9 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ads } from '../content/ads.ts';
 import { apps } from '../content/apps.ts';
-import { fitNights, FLYERS, nextStop, nightCounts, readNights, sectionAt, SECTIONS, story, type StoryInput } from '../lib/flow.ts';
+import { fitNights, FLYERS, nextStop, nightCounts, readNights, sectionAt, SECTIONS, stopOf, story, type StoryInput } from '../lib/flow.ts';
 
 const now: StoryInput = { books: 7, nights: 37, merged: 1, ads: 3, adsInRow: true };
 const shapes: StoryInput[] = [now, { ...now, adsInRow: false }, { ...now, books: 0 }, { ...now, books: 1 }, { ...now, books: 30 }, { ...now, nights: 0, merged: 0 }, { ...now, nights: 1, merged: 0 }, { ...now, nights: 365, merged: 9 }, { ...now, ads: 0 }];
@@ -18,6 +19,8 @@ for (const s of shapes) {
   assert.ok(st.marks.every((m, i) => i === 0 || m.t > st.marks[i - 1].t), `${name}: sections in order`);
   assert.ok(st.stops.every((t, i) => i === 0 || t > st.stops[i - 1]), `${name}: stops in order`);
   assert.deepEqual([...new Set(st.stops.map((t) => sectionAt(st, t)))], [...SECTIONS], `${name}: a stop in every section`);
+  // The menu's list leads to a stop in the part it names, whatever is on the page.
+  for (const section of SECTIONS) assert.equal(sectionAt(st, stopOf(st, section)), section, `${name}: the menu leads to ${section}`);
   // It ends: the last stop is say hi, inside the story, with nothing after it but a short hold.
   assert.ok(st.length > st.stops.at(-1)! && st.length - st.stops.at(-1)! < 1, `${name}: ends after say hi`);
   // One stop per book, and an empty shelf still has one.
@@ -75,6 +78,12 @@ assert.deepEqual(nightCounts(readNights(['fel', 'hopp', '', 'mergad', 'fel'])), 
 
 // The committed copy the build falls back on is readable.
 const committed = JSON.parse(readFileSync(new URL('../data/nights.json', import.meta.url), 'utf8'));
-assert.ok(readNights(committed.rutor).length > 0);
+const counts = nightCounts(readNights(committed.rutor));
+assert.ok(counts.total > 0);
+// The ad that counts the nights is a picture. It has to say what the wall beside it says.
+assert.ok(
+  ads.some((ad) => ad.alt.includes(`${counts.total} nights: ${counts.failed} failed, ${counts.skipped} skipped, ${counts.merged} delivered`)),
+  'public/ads/natter.webp and data/nights.json count different nights: capture the ad again',
+);
 
 console.log('flow: ok');
