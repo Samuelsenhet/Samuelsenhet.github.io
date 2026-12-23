@@ -1,15 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { apps } from '@/content/apps';
 import s from './flow.module.css';
 
 /**
  * The computer, with the film about one night at Enhet Studio on its screen
- * (D-008). It plays without sound while it can be seen, and stands still for
+ * (D-008). As the scroll goes into the screen the film gives way to Enhet
+ * Studio's own page, which the apps then lift off. The film plays without sound while it can be seen, and stands still for
  * someone who asked for less motion, or paused it.
  *
- * The buttons lie beside the computer, not in it, so that they keep their size
- * and stay sharp when the scroll goes into the screen; stage.ts moves them.
+ * The buttons lie beside the computer, not in it, so that they do not lean and
+ * grow with it; stage.ts puts them in the film's corner.
  */
 export function Film() {
   const video = useRef<HTMLVideoElement>(null);
@@ -73,6 +75,11 @@ export function Film() {
                 <source src="/film/one-night-small.mp4" type="video/mp4" media="(max-width: 700px)" />
                 <source src="/film/one-night.mp4" type="video/mp4" />
               </video>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={s.page} src="/enhet-studio.webp" alt="Enhet Studio's home page, with a phone that holds the apps" width={2560} height={1440} />
+              {apps.map(({ slug, on: [x, y, w] }) => (
+                <i key={slug} className={s.hole} data-small={w < 0.03 || undefined} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%` }} />
+              ))}
             </div>
           </div>
           <div className={s.base} />

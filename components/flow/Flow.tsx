@@ -77,7 +77,6 @@ export function Flow({ title, live, about, hi, more, nights, till, ads, books }:
               </a>
             </p>
           </div>
-          <div className={s.room} aria-hidden />
           <Film />
         </section>
 

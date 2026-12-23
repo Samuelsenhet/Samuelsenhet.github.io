@@ -99,14 +99,31 @@
   box-shadow: 0 30px 60px -30px rgb(16 25 34 / 0.45);
 }
 .screen {
+  position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   border-radius: 3px;
 }
-.screen video {
-  display: block;
+.screen :is(video, img) {
   width: 100%;
   height: 100%;
+}
+.screen video {
+  display: block;
+}
+/* What an app leaves behind on the page when it lifts off. */
+.hole {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 24%;
+  background: #2b479f;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4);
+  opacity: 0;
+}
+.hole[data-small] {
+  background: #e3e6eb;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18);
 }
 .base {
   height: 14px;
@@ -114,7 +131,7 @@
   border-radius: 0 0 18px 18px;
   background: linear-gradient(#c9d2dc, #a9b5c3);
 }
-.room,
+.page,
 .controls {
   display: none;
 }
@@ -421,16 +438,13 @@
 :global(html.flow-js) :is(.laptop, .tilt, .flyer, .flood, .ads img) {
   will-change: transform;
 }
-/* The room goes as dark as the computer's frame while the film fills the screen. */
-:global(html.flow-js) .room {
+/* Comes up over the film as the scroll goes into the screen. In a layer of its own, so that it is sharp when it is large. */
+:global(html.flow-js) .page {
   display: block;
   position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: 100vh;
-  height: 100lvh;
-  background: var(--color-text);
+  inset: 0;
   opacity: 0;
+  will-change: transform, opacity;
 }
 :global(html.flow-js) .root[data-ready] .controls {
   display: flex;
