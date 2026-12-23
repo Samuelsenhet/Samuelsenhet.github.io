@@ -237,6 +237,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
         .from([$('pitch'), $('handset')], { opacity: 0, duration: 0.2 }, plan.marks[1].t + 0.15)
         .from([$('pitch'), $('handset')], { y: H * 0.12, duration: 0.4, ease: 'power2.out' }, plan.marks[1].t + 0.15)
         .set($('hero'), { y: LH * 1.12 }, plan.marks[1].t + 0.35);
+      if ($('visit')) line.set($('visit'), { pointerEvents: 'auto' }, plan.marks[1].t + 0.35);
 
       // 02 enhet studio: the icons let go and line up, the phone sinks, the apps are left hanging.
       flyers.forEach((f, i) => {
@@ -470,7 +471,7 @@ export function playStory(root: HTMLElement, { nights, tall }: { nights: Night[]
     if (!tl) return;
     const link = e.target as Element;
     const card = $$('card').findIndex((c) => c.contains(link));
-    const to = card >= 0 ? plan.shelf[card] : $('light').contains(link) ? plan.stops.at(-1)! : $('hero').contains(link) ? 0 : null;
+    const to = card >= 0 ? plan.shelf[card] : $('light').contains(link) ? plan.stops.at(-1)! : $('hero').contains(link) ? 0 : $('label').contains(link) ? plan.stops[1] : null;
     const now = (window.scrollY / scrollMax()) * plan.length;
     // The film's buttons go with it into the screen.
     if ($('controls').contains(link) && now < plan.marks[1].t) return;

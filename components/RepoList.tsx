@@ -8,9 +8,8 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 
 /**
  * The "Public code" section: public repositories only, read from the file
- * written at build time. This site's own repo is already the footer's
- * "Source of this site", so while it is the only public one there is no
- * section at all rather than the same link twice.
+ * written at build time. While this site's own repo is the only public one
+ * there is no section at all: the owner does not want it pointed out.
  */
 export function RepoList() {
   const { repos } = getRepos();

@@ -57,3 +57,10 @@ Append-only. A revisited decision is a new entry that replaces an old one.
 **Alternatives** The film through part 02 as well (tried: the apps came out of nowhere and covered the name); the screenshot (tried: cut off at the top, busy, small text, buttons that cannot be pressed); the live page in a frame (its address is not public).
 **Reason** The film belongs to home. It plays all the way into the screen, and gives way only as part 02 begins. Part 02 is Enhet Studio's paper, its own sentence set in this site's type, and its phone, large and sharp, laid out for every window; the apps lift off the phone from their own places. The film plays silent and round while it can be seen, with two buttons: pause, and play from the start with sound, once. With reduced motion, and when a browser says no, its last picture stands until someone presses play. The picture and frame of the page and `profile.enhetStudio` are gone.
 **Tradeoffs** The film is 4.2 MB (1.3 MB on screens up to 700 px, at 30 frames a second), loaded after the page itself. Its numbers (38 runs, 4 delivered, 7 failed), and those on the phone, are drawn in and are those of 22 December 2026, the same as `data/nights.json`: when the nights are updated, both have to be made again.
+
+## D-009 - A button to Enhet Studio's page is built, and hidden until that page is ready
+**Date** 2026-12-23
+**Context** The owner asked for a way from part 02 to Enhet Studio's page, saw it, and decided that the page is not to be shown yet: it still has a placeholder as its contact.
+**Alternatives** The whole phone as the link (nothing says so); a row on the contact page (not where the question comes up); leaving the button out until then.
+**Reason** One button under the sentence, `Visit Enhet Studio`. It shows only when `profile.enhetStudio` has an address, as the rows on the contact page do. It can be pressed only while part 02 shows, and reaching it with the keyboard brings part 02 up.
+**Tradeoffs** Code that nobody sees yet. This repository is public, so the address stays out of it, this file included, until the day it is switched on.

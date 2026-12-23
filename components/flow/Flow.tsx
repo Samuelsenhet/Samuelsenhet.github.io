@@ -5,6 +5,7 @@ import { AppIcon } from '@/components/AppIcon';
 import { Ring } from '@/components/Ring';
 import { PageLink } from '@/components/Turn';
 import { apps } from '@/content/apps';
+import { profile } from '@/content/profile';
 import { nightCounts, SECTIONS, story, type Night } from '@/lib/flow';
 import { Film } from './Film';
 import { playStory } from './stage';
@@ -95,6 +96,11 @@ export function Flow({ title, live, about, hi, more, nights, till, ads, books }:
               Everyone builds <em>fast</em> with AI. We build so you can <em>check.</em>
             </p>
             <p>The label I run. It builds, owns and runs its own products, with a machine that works at night.</p>
+            {profile.enhetStudio && (
+              <a className={s.visit} href={profile.enhetStudio}>
+                Visit Enhet Studio
+              </a>
+            )}
           </div>
           <div className={s.handset}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
