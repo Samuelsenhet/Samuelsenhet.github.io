@@ -213,6 +213,10 @@
   font-weight: 500;
   font-size: 16px;
 }
+/* The shared outline takes the text's colour, which is the paper's here. */
+.root .visit:focus-visible {
+  outline-color: #0c0b0a;
+}
 @media (hover: hover) {
   .visit:hover {
     background: #3a352d;
