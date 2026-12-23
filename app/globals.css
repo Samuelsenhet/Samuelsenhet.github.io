@@ -1141,6 +1141,43 @@ html:has(.page.sheet) {
 .said {
   margin-left: 14px;
 }
+/* Security page: a plain working rule, not a result. */
+.sec {
+  margin-top: 8vh;
+}
+.sec .title {
+  font-size: clamp(20px, 2vw, 26px);
+  letter-spacing: -0.01em;
+  margin-bottom: 18px;
+}
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.checklist li {
+  max-width: 62ch;
+  font-size: clamp(16px, 1.4vw, 18px);
+  line-height: 1.5;
+  padding-left: 26px;
+  position: relative;
+}
+.checklist li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-jade);
+}
+.checklist-open li::before {
+  background: var(--color-brass);
+}
+
 .ways {
   display: grid;
   gap: 6px;

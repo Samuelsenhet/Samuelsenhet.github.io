@@ -86,6 +86,9 @@ const motions = {
       gsap.from($$('.shots img'), { x: (i) => (1 - i) * 190, rotation: (i) => (i - 1) * 9, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: shots, start: 'top 72%' } });
   },
 
+  // A plain text page: the generic page-turn (arrival, above) is enough.
+  security() {},
+
   writing({ $, enter }: Page) {
     if (enter && $('.paper')) gsap.from('.paper', { y: window.innerHeight * 0.8, rotation: 5, duration: 1.1, ease: 'power3.out', delay: 0.25 });
   },
