@@ -11,6 +11,8 @@ export const profile = {
   /** Published on the contact page. Set to null to take it off again. */
   email: 'samueel.pierre@hotmail.com' as string | null,
   github: 'https://github.com/Samuelsenhet',
+  /** Enhet Studio's address. Null hides the button in part 02 until its page is ready for visitors (D-009). */
+  enhetStudio: null as string | null,
   /** Set to null to take the row off the contact page again. */
   linkedin: 'https://www.linkedin.com/in/samuel-p-4a61bb333' as string | null,
   /** Set to null to take the row off the contact page again. */
