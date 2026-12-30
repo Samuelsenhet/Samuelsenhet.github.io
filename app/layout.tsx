@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Cormorant_Upright, Familjen_Grotesk, IBM_Plex_Mono } from 'next/font/google';
 import { profile } from '@/content/profile';
+import { share } from '@/lib/share';
 import { Nav } from '@/components/Nav';
 import { Turn } from '@/components/Turn';
 import './globals.css';
@@ -32,14 +33,7 @@ export const metadata: Metadata = {
     template: `%s, ${profile.name}`,
   },
   description: profile.statement,
-  openGraph: {
-    type: 'website',
-    siteName: profile.siteName,
-    title: `${profile.name}, ${profile.role.toLowerCase()}`,
-    description: profile.statement,
-    locale: 'en',
-    images: [{ url: '/og.png', width: 1200, height: 630, alt: `${profile.name}, ${profile.role.toLowerCase()}` }],
-  },
+  openGraph: share,
   twitter: { card: 'summary_large_image', images: ['/og.png'] },
   /**
    * './' resolves against the route being rendered, so every page is its own

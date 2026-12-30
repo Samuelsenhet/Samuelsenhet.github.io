@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { projects, projectBySlug } from '@/content/projects';
 import { bookLooks } from '@/content/library';
+import { share } from '@/lib/share';
 import { AppIcon } from '@/components/AppIcon';
 import { Footer } from '@/components/Footer';
 import { Move } from '@/components/Move';
@@ -24,7 +25,7 @@ export async function generateMetadata({
   return {
     title: project.name,
     description: project.summary,
-    openGraph: { title: project.name, description: project.summary },
+    openGraph: { ...share, title: project.name, description: project.summary },
   };
 }
 

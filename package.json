@@ -17,6 +17,7 @@
     "prebuild": "node scripts/fetch-repos.mjs && node scripts/fetch-nights.mjs",
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/check-share.mjs",
     "start": "npx serve out",
     "typecheck": "tsc --noEmit",
     "fetch:repos": "node scripts/fetch-repos.mjs",

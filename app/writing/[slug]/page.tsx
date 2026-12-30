@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { projects } from '@/content/projects';
 import { posts, postBySlug } from '@/content/writing';
 import { aroundQuote, month, postHtml } from '@/lib/post';
+import { share } from '@/lib/share';
 import { Footer } from '@/components/Footer';
 import { Move } from '@/components/Move';
 import { PageLink } from '@/components/Turn';
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return {
     title: post.title,
     description: post.standfirst,
-    openGraph: { type: 'article', title: post.title, description: post.standfirst },
+    openGraph: { ...share, type: 'article', title: post.title, description: post.standfirst },
   };
 }
 

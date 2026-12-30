@@ -67,7 +67,8 @@ from a subpath, and without a `basePath` every stylesheet, font, and link would
 
 `.github/workflows/pages.yml` builds and deploys on every push to `main`. It
 runs `npm run typecheck` before the build, so a type error stops the deploy
-rather than shipping. You can also trigger it by hand from the Actions tab,
+rather than shipping. After the build, `scripts/check-share.mjs` stops it too if a
+page lacks its share image or its own address. You can also trigger it by hand from the Actions tab,
 which is how to refresh the public repository list without making a commit.
 
 `siteUrl` in `content/profile.ts` has to match the origin that actually serves
